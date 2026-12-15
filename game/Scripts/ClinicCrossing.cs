@@ -17,7 +17,8 @@ public partial class ClinicCrossing : Control
 
 	public override void _Ready()
 	{
-		var content = GetNode<VBoxContainer>("Page/Content");
+		var boardScroll = GetNode<ScrollContainer>("Page/BoardScroll");
+		var content = boardScroll.GetNode<VBoxContainer>("Content");
 		var missionMap = content.GetNode<ClinicMap>(
 			"Routes/MapPanel/MapView/MapViewport/MissionMap");
 		var details = content.GetNode<Label>("Routes/RouteDetails");
@@ -344,7 +345,7 @@ public partial class ClinicCrossing : Control
 					$"Timber left  {FormatTimber(mission.TimberQuarters)}\n" +
 					$"Repair question  {repairOutcome}";
 
-				content.Hide();
+				boardScroll.Hide();
 				debrief.Show();
 				replayButton.GrabFocus();
 				return;

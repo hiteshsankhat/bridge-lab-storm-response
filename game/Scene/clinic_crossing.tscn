@@ -20,115 +20,122 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Content" type="VBoxContainer" parent="Page" unique_id=884232059]
+[node name="BoardScroll" type="ScrollContainer" parent="Page" unique_id=29383637]
 layout_mode = 2
+follow_focus = true
 
-[node name="Title" type="Label" parent="Page/Content" unique_id=1117370405]
+[node name="Content" type="VBoxContainer" parent="Page/BoardScroll" unique_id=884232059]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="Page/BoardScroll/Content" unique_id=1117370405]
 layout_mode = 2
 text = "Clinic Crossing"
 
-[node name="Goal" type="Label" parent="Page/Content" unique_id=1952391691]
+[node name="Goal" type="Label" parent="Page/BoardScroll/Content" unique_id=1952391691]
 layout_mode = 2
 text = "Deliver 2 crates to the clinic"
 
-[node name="StockStrip" type="HBoxContainer" parent="Page/Content" unique_id=772082127]
+[node name="StockStrip" type="HBoxContainer" parent="Page/BoardScroll/Content" unique_id=772082127]
 layout_mode = 2
 
-[node name="Timber" type="Label" parent="Page/Content/StockStrip" unique_id=1417509619]
+[node name="Timber" type="Label" parent="Page/BoardScroll/Content/StockStrip" unique_id=1417509619]
 layout_mode = 2
 text = "Timber 2 m"
 
-[node name="Depot" type="Label" parent="Page/Content/StockStrip" unique_id=1586436891]
+[node name="Depot" type="Label" parent="Page/BoardScroll/Content/StockStrip" unique_id=1586436891]
 layout_mode = 2
 text = "Depot 2 crates"
 
-[node name="Clinic" type="Label" parent="Page/Content/StockStrip" unique_id=786118567]
+[node name="Clinic" type="Label" parent="Page/BoardScroll/Content/StockStrip" unique_id=786118567]
 layout_mode = 2
 text = "Clinic 0 / 2"
 
-[node name="Routes" type="HBoxContainer" parent="Page/Content" unique_id=634028836]
+[node name="Routes" type="HBoxContainer" parent="Page/BoardScroll/Content" unique_id=634028836]
 layout_mode = 2
 
-[node name="MapPanel" type="VBoxContainer" parent="Page/Content/Routes" unique_id=1743621090]
+[node name="MapPanel" type="VBoxContainer" parent="Page/BoardScroll/Content/Routes" unique_id=1743621090]
 layout_mode = 2
 
-[node name="MapView" type="SubViewportContainer" parent="Page/Content/Routes/MapPanel" unique_id=1678345936]
+[node name="MapView" type="SubViewportContainer" parent="Page/BoardScroll/Content/Routes/MapPanel" unique_id=1678345936]
 layout_mode = 2
 
-[node name="MapViewport" type="SubViewport" parent="Page/Content/Routes/MapPanel/MapView" unique_id=420326236]
+[node name="MapViewport" type="SubViewport" parent="Page/BoardScroll/Content/Routes/MapPanel/MapView" unique_id=420326236]
+handle_input_locally = false
 size = Vector2i(336, 240)
+render_target_update_mode = 4
 
-[node name="MissionMap" type="TileMapLayer" parent="Page/Content/Routes/MapPanel/MapView/MapViewport" unique_id=914503603]
+[node name="MissionMap" type="TileMapLayer" parent="Page/BoardScroll/Content/Routes/MapPanel/MapView/MapViewport" unique_id=914503603]
 script = ExtResource("2_cx2nl")
 
-[node name="MapLegend" type="Label" parent="Page/Content/Routes/MapPanel" unique_id=238858667]
+[node name="MapLegend" type="Label" parent="Page/BoardScroll/Content/Routes/MapPanel" unique_id=238858667]
 layout_mode = 2
 text = "D Depot · C Clinic
 F Footbridge · K Cart crossing
 × Blocked · ✓ Open"
 
-[node name="RouteButtons" type="VBoxContainer" parent="Page/Content/Routes" unique_id=2138567674]
+[node name="RouteButtons" type="VBoxContainer" parent="Page/BoardScroll/Content/Routes" unique_id=2138567674]
 layout_mode = 2
 
-[node name="FootbridgeButton" type="Button" parent="Page/Content/Routes/RouteButtons" unique_id=814360815]
+[node name="FootbridgeButton" type="Button" parent="Page/BoardScroll/Content/Routes/RouteButtons" unique_id=814360815]
 layout_mode = 2
 text = "Footbridge"
 
-[node name="CartButton" type="Button" parent="Page/Content/Routes/RouteButtons" unique_id=1583623598]
+[node name="CartButton" type="Button" parent="Page/BoardScroll/Content/Routes/RouteButtons" unique_id=1583623598]
 layout_mode = 2
 text = "Cart crossing"
 
-[node name="RouteDetails" type="Label" parent="Page/Content/Routes" unique_id=2005839352]
+[node name="RouteDetails" type="Label" parent="Page/BoardScroll/Content/Routes" unique_id=2005839352]
 layout_mode = 2
 text = "1. Select a crossing to inspect it."
 
-[node name="StartRepairButton" type="Button" parent="Page/Content" unique_id=1276040434]
+[node name="StartRepairButton" type="Button" parent="Page/BoardScroll/Content" unique_id=1276040434]
 layout_mode = 2
 text = "Start Repair"
 
-[node name="DeliverButton" type="Button" parent="Page/Content" unique_id=1571459857]
+[node name="DeliverButton" type="Button" parent="Page/BoardScroll/Content" unique_id=1571459857]
 layout_mode = 2
 text = "Deliver supplies"
 
-[node name="ChallengePanel" type="VBoxContainer" parent="Page/Content" unique_id=1630312647]
+[node name="ChallengePanel" type="VBoxContainer" parent="Page/BoardScroll/Content" unique_id=1630312647]
 layout_mode = 2
 
-[node name="Question" type="Label" parent="Page/Content/ChallengePanel" unique_id=2116937532]
+[node name="Question" type="Label" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=2116937532]
 layout_mode = 2
 
-[node name="AnswerOne" type="Button" parent="Page/Content/ChallengePanel" unique_id=1938726322]
+[node name="AnswerOne" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1938726322]
 layout_mode = 2
 
-[node name="AnswerTwo" type="Button" parent="Page/Content/ChallengePanel" unique_id=2031987080]
+[node name="AnswerTwo" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=2031987080]
 layout_mode = 2
 
-[node name="AnswerThree" type="Button" parent="Page/Content/ChallengePanel" unique_id=616468334]
+[node name="AnswerThree" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=616468334]
 layout_mode = 2
 
-[node name="Feedback" type="Label" parent="Page/Content/ChallengePanel" unique_id=801049174]
+[node name="Feedback" type="Label" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=801049174]
 layout_mode = 2
 
-[node name="HintButton" type="Button" parent="Page/Content/ChallengePanel" unique_id=579122703]
+[node name="HintButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=579122703]
 layout_mode = 2
 text = "Show hint"
 
-[node name="HintPanel" type="VBoxContainer" parent="Page/Content/ChallengePanel" unique_id=1655525079]
+[node name="HintPanel" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1655525079]
 layout_mode = 2
 
-[node name="NumberLine" type="Label" parent="Page/Content/ChallengePanel/HintPanel" unique_id=1014144268]
+[node name="NumberLine" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=1014144268]
 layout_mode = 2
 text = "0 ─ ¼ ─ ½ ─ ¾ ─ 1 ─ 1¼ ─ 1½ m
 Two jumps: 0 → ¾ → 1½ m"
 
-[node name="HintText" type="Label" parent="Page/Content/ChallengePanel/HintPanel" unique_id=286697534]
+[node name="HintText" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=286697534]
 layout_mode = 2
 text = "Each plank adds three quarter-metre steps. Count both jumps to find the total."
 
-[node name="ConfirmRepairButton" type="Button" parent="Page/Content/ChallengePanel" unique_id=1262210897]
+[node name="ConfirmRepairButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1262210897]
 layout_mode = 2
 text = "Confirm repair"
 
-[node name="BackButton" type="Button" parent="Page/Content/ChallengePanel" unique_id=247050943]
+[node name="BackButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=247050943]
 layout_mode = 2
 text = "Back to board"
 
