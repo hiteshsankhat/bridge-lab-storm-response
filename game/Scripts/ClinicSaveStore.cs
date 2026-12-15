@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using BridgeLab.Classroom;
 using Microsoft.Data.Sqlite;
 
 public sealed record SavedClinicAttempt(
@@ -56,6 +57,7 @@ public sealed class ClinicSaveStore
         insert.Parameters.AddWithValue("$checkpoint", JsonSerializer.Serialize(origin));
         insert.ExecuteNonQuery();
         InsertLearningEvent(transaction, origin.AttemptId, ClinicLearningEvent.FromOrigin(origin));
+        ClassroomOutbox.Append(transaction, origin, null, []);
         WriteSnapshot(transaction, origin);
         transaction.Commit();
         return true;
@@ -103,9 +105,31 @@ public sealed class ClinicSaveStore
             }
         }
 
+        ClassroomOutbox.Append(transaction, attempt, previous, accepted.Learning);
         WriteSnapshot(transaction, attempt);
         transaction.Commit();
         return true;
+    }
+
+    public IReadOnlyList<LearningBatch> PendingClassroomEvents()
+    {
+        using var connection = OpenWritable();
+        return ClassroomOutbox.Pending(connection);
+    }
+
+    public bool HasPendingClassroomEvents(string attemptId)
+    {
+        using var connection = Open(SqliteOpenMode.ReadOnly);
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT EXISTS (SELECT 1 FROM classroom_outbox WHERE attempt_id=$attempt)";
+        command.Parameters.AddWithValue("$attempt", attemptId);
+        return (long)command.ExecuteScalar()! != 0;
+    }
+
+    public void AcknowledgeClassroomEvents(string attemptId, IEnumerable<string> ids)
+    {
+        using var connection = OpenWritable();
+        ClassroomOutbox.Acknowledge(connection, attemptId, ids);
     }
 
     public ClinicReplayLog LoadReplay(string attemptId)
@@ -199,7 +223,7 @@ public sealed class ClinicSaveStore
         command.ExecuteNonQuery();
     }
 
-    public SavedClinicAttempt? LoadLatestInProgress(MissionPackReference? mission = null)
+    public SavedClinicAttempt? LoadLatestInProgress(MissionPackReference? mission = null, Guid? assignmentId = null)
     {
         using var connection = OpenWritable();
 
@@ -208,11 +232,13 @@ public sealed class ClinicSaveStore
             SELECT attempt_id, snapshot_json, repair_outcome
             FROM clinic_attempts
             WHERE is_complete = 0
+              AND ($assignment IS NULL OR json_extract(snapshot_json, '$.Metadata.AssignmentId') = $assignment)
               AND ($pack IS NULL OR COALESCE(json_extract(snapshot_json, '$.Metadata.PackId'), 'bridge-lab-core') = $pack)
               AND ($mission IS NULL OR COALESCE(json_extract(snapshot_json, '$.Metadata.MissionId'), 'clinic-crossing') = $mission)
             ORDER BY updated_at DESC, rowid DESC
             LIMIT 1;
             """;
+        command.Parameters.AddWithValue("$assignment", (object?)assignmentId?.ToString() ?? DBNull.Value);
         command.Parameters.AddWithValue("$pack", (object?)mission?.PackId ?? DBNull.Value);
         command.Parameters.AddWithValue("$mission", (object?)mission?.MissionId ?? DBNull.Value);
 
@@ -339,6 +365,7 @@ public sealed class ClinicSaveStore
                 PRIMARY KEY (attempt_id, event_sequence)
             );
             """;
+        command.CommandText += ClassroomOutbox.Schema;
         try
         {
             command.ExecuteNonQuery();

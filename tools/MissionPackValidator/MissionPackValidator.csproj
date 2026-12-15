@@ -11,6 +11,7 @@
     <Compile Include="../../game/Scripts/ClinicMissionSnapshot.cs" Link="Core/ClinicMissionSnapshot.cs" />
     <Compile Include="../../game/Scripts/ClinicSaveStore.cs" Link="Core/ClinicSaveStore.cs" />
     <Compile Include="../../game/Scripts/TimberLength.cs" Link="Core/TimberLength.cs" />
+    <Compile Include="../../shared/ClassroomContracts.cs" Link="ClassroomContracts.cs" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
   </ItemGroup>
 </Project>

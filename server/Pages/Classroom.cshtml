@@ -1,0 +1,57 @@
+@page "{id:guid?}"
+@model ClassroomModel
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Classroom · Bridge Lab</title><link rel="stylesheet" href="/report.css"></head>
+<body><main>
+<header>
+    <h1>@(Model.Classroom?.Name ?? "Classroom")</h1>
+    <form method="post" asp-page-handler="SignOut"><button type="submit">Sign out</button></form>
+</header>
+@if (Model.Classroom is { } classroom)
+{
+    <p>Join code <strong>@classroom.JoinCode</strong></p>
+    @if (Model.Classes.Count > 1)
+    {
+        <nav aria-label="Classrooms">
+        @foreach (var item in Model.Classes) { <a asp-route-id="@item.Id">@item.Name</a> }
+        </nav>
+    }
+    <h2>Assignments</h2>
+    <form method="post" asp-route-id="@classroom.Id" asp-page-handler="Assign">
+        <label for="selection">Published mission</label>
+        <select id="selection" name="selection" required>
+        @foreach (var item in Model.Choices)
+        {
+            <option value="@($"{item.PackId}|{item.PackVersion}|{item.MissionId}")">@item.Title · @item.PackId v@(item.PackVersion)</option>
+        }
+        </select>
+        <button type="submit">Assign mission</button>
+    </form>
+    @foreach (var item in Model.Assignments)
+    {
+        var learners = Model.Completions.Where(row => row.AssignmentId == item.Id).ToArray();
+        <h3>@item.Title · v@(item.PackVersion)</h3>
+        <p>@learners.Count(row => row.Complete) of @learners.Length complete</p>
+        @if (learners.Length > 0)
+        {
+            <ul>@foreach (var row in learners) { <li>@row.Alias · @(row.Complete ? "Complete" : "Pending")</li> }</ul>
+        }
+    }
+    <h2>Skill outcomes</h2>
+    @if (Model.Skills.Count == 0) { <p>No synced outcomes yet.</p> }
+    else
+    {
+        <table>
+            <thead><tr><th>Skill</th><th>Independent</th><th>Supported</th><th>Observed</th></tr></thead>
+            <tbody>@foreach (var row in Model.Skills)
+            {
+                <tr><th scope="row">@row.Skill.Replace('_', ' ')</th><td>@row.Independent</td><td>@row.Supported</td><td>@(row.Independent + row.Supported)</td></tr>
+            }</tbody>
+        </table>
+    }
+    <h2>Common misconceptions</h2>
+    @if (Model.Misconceptions.Count == 0) { <p>No tagged responses yet.</p> }
+    else { <ul>@foreach (var row in Model.Misconceptions) { <li>@row.Tag.Replace('_', ' ') · @row.Count</li> }</ul> }
+}
+else { <p>No classrooms are assigned to this teacher.</p> }
+</main></body></html>

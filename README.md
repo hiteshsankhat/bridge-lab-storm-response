@@ -4,7 +4,7 @@
 
 Repair bridges, restore power, and deliver supplies. Use fractions and ratios to measure materials, compare routes, and decide what to repair with a limited budget. Each correct plan changes the map and opens new options for the crew.
 
-**Project status** · Design stage. This README describes the planned game, authoring tools, and classroom features.
+**Project status** · Campaign, mission editor, and sample classroom. See the [Portfolio v1 runbook](docs/portfolio-v1.md) for Docker PostgreSQL, local testing, and release checks.
 
 ## Players and learning goals
 
@@ -80,7 +80,7 @@ Keyboard and pointer input cover the full learner flow. The board supports direc
 | Desktop client | Godot 4 .NET and C#. Use `TileMapLayer` for the 2D board, `Control` scenes for menus and the editor, and `InputMap` for keyboard and pointer actions. Target macOS and Windows. |
 | Gameplay core | A plain .NET library for grid and route queries, command validation, objective evaluation, rational arithmetic, challenge selection, and deterministic replay. |
 | Content and local saves | Versioned JSON mission packs with `System.Text.Json`. SQLite stores snapshots, attempt history, command logs, and a sync outbox in the desktop client. |
-| Classroom service | ASP.NET Core and PostgreSQL with Entity Framework Core. A JSON API handles enrollment, assigned missions, and learning-event sync. |
+| Classroom service | ASP.NET Core and Docker PostgreSQL with Npgsql and versioned SQL migrations. A JSON API handles enrollment, assigned missions, and learning-event sync. |
 | Teacher dashboard | ASP.NET Core Razor Pages in the same service, with teacher sign-in, class-scoped access, and summary queries over accepted events. |
 | Testing and delivery | xUnit for the core and content pipeline. GitHub Actions for unit tests, content validation, replay fixtures, service integration tests, and tagged desktop exports. |
 | Operations and assets | Docker Compose for local service development. Original or licensed tiles, icons, and sound effects, with asset credits recorded in `CREDITS.md`. |

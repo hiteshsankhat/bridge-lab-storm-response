@@ -17,31 +17,14 @@ public partial class ClinicMap : TileMapLayer
 			viewport.Size = new Vector2I(rows[0].Length * CellSize, rows.Length * CellSize);
 		}
 
-		var colors = new[]
-		{
-			Colors.SeaGreen, Colors.SteelBlue, Colors.Tan,
-			Colors.SaddleBrown, Colors.DarkRed, Colors.Sienna, Colors.Sienna
-		};
-
 		var tileSize = new Vector2I(CellSize, CellSize);
-		using var image = Image.CreateEmpty(
-			CellSize * colors.Length, CellSize, false, Image.Format.Rgba8);
-		image.Fill(Colors.DarkSlateGray);
-
-		for (int i = 0; i < colors.Length; i++)
-		{
-			image.FillRect(
-				new Rect2I(i * CellSize + 1, 1, CellSize - 2, CellSize - 2),
-				colors[i]);
-		}
-
 		var atlas = new TileSetAtlasSource
 		{
-			Texture = ImageTexture.CreateFromImage(image),
+			Texture = GD.Load<Texture2D>("res://Assets/storm-tiles.png"),
 			TextureRegionSize = tileSize
 		};
 
-		for (int i = 0; i < colors.Length; i++)
+		for (int i = 0; i < TileOrder.Length; i++)
 		{
 			atlas.CreateTile(new Vector2I(i, 0));
 		}

@@ -1,0 +1,1580 @@
+{
+  "id": "bridge-lab-core",
+  "version": 4,
+  "schema_version": 2,
+  "skills": [
+    {
+      "id": "equivalent_fractions",
+      "prerequisite_ids": []
+    },
+    {
+      "id": "fraction_addition",
+      "prerequisite_ids": [
+        "equivalent_fractions"
+      ]
+    },
+    {
+      "id": "fraction_subtraction",
+      "prerequisite_ids": [
+        "fraction_addition"
+      ]
+    },
+    {
+      "id": "unit_rates",
+      "prerequisite_ids": [
+        "equivalent_fractions"
+      ]
+    },
+    {
+      "id": "scaling_ratios",
+      "prerequisite_ids": [
+        "unit_rates"
+      ]
+    }
+  ],
+  "challenges": [
+    {
+      "id": "clinic-footbridge-add-01",
+      "skill_id": "fraction_addition",
+      "prompt": "Two planks each measure ¾ m. How long are they together?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "six-quarters",
+        "expected": {
+          "numerator": 3,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "six-eighths",
+            "value": {
+              "numerator": 6,
+              "denominator": 8,
+              "unit": "m"
+            },
+            "feedback": "Both planks are measured in quarters. Add 3 + 3 and keep the denominator 4.",
+            "misconception_id": "add_denominators"
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Each plank has three quarters. Count the quarters in both planks and try again.",
+      "success_feedback": "Correct. Six quarters equal 1½ m.",
+      "hint": "Each plank adds three quarter-metre steps. Count both jumps to find the total.",
+      "visual_model": {
+        "type": "number_line",
+        "step": {
+          "numerator": 1,
+          "denominator": 4,
+          "unit": "m"
+        },
+        "jumps": [
+          3,
+          3
+        ]
+      },
+      "variant_group_id": "footbridge-six-quarters",
+      "opening_variant_ids": [
+        "clinic-footbridge-add-01-cable",
+        "clinic-footbridge-add-01-sides",
+        "clinic-footbridge-add-01-third-piece"
+      ]
+    },
+    {
+      "id": "clinic-cart-equivalence-01",
+      "skill_id": "equivalent_fractions",
+      "prompt": "Which fraction is equivalent to 2 m?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "eight-quarters",
+        "expected": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "eight-quarters",
+            "value": {
+              "numerator": 8,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "two-quarters",
+            "value": {
+              "numerator": 2,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "One metre contains four quarters. How many quarters are in two metres?",
+      "success_feedback": "Correct. Eight quarters equal 2 m.",
+      "hint": "One metre is four quarter-metre pieces. Double both columns to see the amount for two metres.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Metres",
+          "Quarter-metre pieces"
+        ],
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "8"
+          ]
+        ]
+      },
+      "opening_variant_ids": [
+        "clinic-cart-equivalence-01-mark",
+        "clinic-cart-equivalence-01-roll"
+      ]
+    },
+    {
+      "id": "clinic-practice-equivalence-01",
+      "skill_id": "equivalent_fractions",
+      "practice_only": true,
+      "prompt": "Which fraction of a metre equals ½ m?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "two-quarters",
+        "expected": {
+          "numerator": 1,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "one-quarter",
+            "value": {
+              "numerator": 1,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "two-quarters",
+            "value": {
+              "numerator": 2,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Think of a metre divided into four equal pieces. How many pieces cover half?",
+      "success_feedback": "Correct. Two quarters cover half a metre."
+    },
+    {
+      "id": "clinic-footbridge-add-02",
+      "skill_id": "fraction_addition",
+      "variant_group_id": "footbridge-six-quarters",
+      "prompt": "One plank is 1 m and another is ½ m. Enter their total length as a fraction of a metre.",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 3,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": []
+      },
+      "retry_feedback": "One metre is four quarters, and half a metre is two more quarters.",
+      "success_feedback": "Correct. The planks together measure 1½ m.",
+      "hint": "The strip shows the 2 m timber stock. Count four quarter-metre segments for the first plank and two more for the second.",
+      "visual_model": {
+        "type": "measurement_strip",
+        "step": {
+          "numerator": 1,
+          "denominator": 4,
+          "unit": "m"
+        },
+        "segments": 8,
+        "highlighted_segments": 6
+      }
+    },
+    {
+      "id": "power-fuel-left",
+      "skill_id": "fraction_subtraction",
+      "prompt": "The depot starts with 5/2 L. A planned two-hour clinic run uses 3/2 L. How many litres would remain?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 1,
+          "unit": "L"
+        },
+        "options": []
+      },
+      "retry_feedback": "Both amounts are in halves. Subtract three halves from five halves.",
+      "success_feedback": "Two halves remain, which is one litre.",
+      "hint": "Draw five half-litre portions and cross out three.",
+      "opening_variant_ids": [
+        "power-fuel-left-reserve",
+        "power-fuel-left-tank",
+        "power-fuel-left-refill",
+        "power-fuel-left-measure"
+      ]
+    },
+    {
+      "id": "power-shelter-rate",
+      "skill_id": "unit_rates",
+      "prompt": "The shelter uses 1 L in 2 hours. How much fuel does it use per hour?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 2,
+          "unit": "L/h"
+        },
+        "options": []
+      },
+      "retry_feedback": "Divide the total fuel by the number of hours.",
+      "success_feedback": "One litre shared across two hours is 1/2 L per hour.",
+      "hint": "Find the fuel amount next to one hour.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Hours",
+          "Fuel (L)"
+        ],
+        "rows": [
+          [
+            "2",
+            "1"
+          ],
+          [
+            "1",
+            "1/2"
+          ]
+        ]
+      },
+      "opening_variant_ids": [
+        "power-shelter-rate-backup",
+        "power-shelter-rate-meter"
+      ]
+    },
+    {
+      "id": "supply-a-ratio",
+      "skill_id": "scaling_ratios",
+      "prompt": "One Shelter A kit uses two water units and one blanket. How many water units match two blankets in the same ratio?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 4,
+          "denominator": 1,
+          "unit": "water units"
+        },
+        "options": []
+      },
+      "retry_feedback": "Double both parts of the recipe to keep the same ratio.",
+      "success_feedback": "Two kits use four water units and two blankets.",
+      "hint": "Multiply both entries in the first row by two.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Water units",
+          "Blankets"
+        ],
+        "rows": [
+          [
+            "2",
+            "1"
+          ],
+          [
+            "?",
+            "2"
+          ]
+        ]
+      },
+      "opening_variant_ids": [
+        "supply-a-ratio-order",
+        "supply-a-ratio-supply-table"
+      ]
+    },
+    {
+      "id": "supply-b-ratio",
+      "skill_id": "scaling_ratios",
+      "prompt": "One Shelter B kit uses one water unit and two blankets. How many blankets would three kits use?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 6,
+          "denominator": 1,
+          "unit": "blankets"
+        },
+        "options": []
+      },
+      "retry_feedback": "Each of the three kits needs two blankets.",
+      "success_feedback": "Three times two blankets gives six blankets.",
+      "hint": "Keep the recipe constant as you scale from one kit to three.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Kits",
+          "Blankets"
+        ],
+        "rows": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "3",
+            "?"
+          ]
+        ]
+      },
+      "opening_variant_ids": [
+        "supply-b-ratio-blanket-order"
+      ]
+    },
+    {
+      "id": "supply-route-rate",
+      "skill_id": "unit_rates",
+      "prompt": "The foot route takes two trips for two kits. The barge takes one trip for two kits. How many kits per trip does the barge carry?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "kits/trip"
+        },
+        "options": []
+      },
+      "retry_feedback": "For the barge, divide two kits by one trip.",
+      "success_feedback": "The barge carries two kits per trip. The foot route carries one.",
+      "hint": "Compare how many kits each plan carries in one trip.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Plan",
+          "Kits / trips"
+        ],
+        "rows": [
+          [
+            "Foot route",
+            "2 / 2"
+          ],
+          [
+            "Barge",
+            "2 / 1"
+          ]
+        ]
+      },
+      "opening_variant_ids": [
+        "supply-route-rate-barge-test"
+      ]
+    },
+    {
+      "id": "clinic-footbridge-add-01-cable",
+      "skill_id": "fraction_addition",
+      "prompt": "The repair needs 1 m of cable plus 1/2 m. What is the total in quarter-metres?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "six-quarters",
+        "expected": {
+          "numerator": 3,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "six-eighths",
+            "value": {
+              "numerator": 6,
+              "denominator": 8,
+              "unit": "m"
+            },
+            "feedback": "Put both lengths in quarters before combining them.",
+            "misconception_id": "add_denominators"
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Convert the lengths to quarters, then add the quarter-metre counts.",
+      "success_feedback": "Four quarters plus two quarters gives 6/4 m.",
+      "hint": "Rewrite 1 m as four quarters and 1/2 m as two quarters.",
+      "visual_model": {
+        "type": "number_line",
+        "step": {
+          "numerator": 1,
+          "denominator": 4,
+          "unit": "m"
+        },
+        "jumps": [
+          4,
+          2
+        ]
+      }
+    },
+    {
+      "id": "clinic-footbridge-add-01-sides",
+      "skill_id": "fraction_addition",
+      "prompt": "The crew joins a 1/4 m section to a 5/4 m section. What is their total length?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "six-quarters",
+        "expected": {
+          "numerator": 3,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "six-eighths",
+            "value": {
+              "numerator": 6,
+              "denominator": 8,
+              "unit": "m"
+            },
+            "feedback": "Put both lengths in quarters before combining them.",
+            "misconception_id": "add_denominators"
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Convert the lengths to quarters, then add the quarter-metre counts.",
+      "success_feedback": "One quarter plus five quarters gives 6/4 m.",
+      "hint": "Both sections are already measured in quarters.",
+      "visual_model": {
+        "type": "number_line",
+        "step": {
+          "numerator": 1,
+          "denominator": 4,
+          "unit": "m"
+        },
+        "jumps": [
+          1,
+          5
+        ]
+      }
+    },
+    {
+      "id": "clinic-footbridge-add-01-third-piece",
+      "skill_id": "fraction_addition",
+      "prompt": "A brace uses three pieces of 1/2 m each. What length do they make together?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "six-quarters",
+        "expected": {
+          "numerator": 3,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "six-eighths",
+            "value": {
+              "numerator": 6,
+              "denominator": 8,
+              "unit": "m"
+            },
+            "feedback": "Put both lengths in quarters before combining them.",
+            "misconception_id": "add_denominators"
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Convert the lengths to quarters, then add the quarter-metre counts.",
+      "success_feedback": "Three halves make six quarters, or 1 1/2 m.",
+      "hint": "Each half is two quarters. Add three groups of two quarters.",
+      "visual_model": {
+        "type": "number_line",
+        "step": {
+          "numerator": 1,
+          "denominator": 4,
+          "unit": "m"
+        },
+        "jumps": [
+          2,
+          2,
+          2
+        ]
+      }
+    },
+    {
+      "id": "clinic-cart-equivalence-01-mark",
+      "skill_id": "equivalent_fractions",
+      "prompt": "The cart plan marks 2 m. Which fraction in quarters names that same length?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "eight-quarters",
+        "expected": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "eight-quarters",
+            "value": {
+              "numerator": 8,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "two-quarters",
+            "value": {
+              "numerator": 2,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "One metre contains four quarters. How many quarters are in two metres?",
+      "success_feedback": "8/4 m equals 2 m.",
+      "hint": "Two rows of four quarter-metre segments make eight quarters.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Metres",
+          "Quarter-metre pieces"
+        ],
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "8"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clinic-cart-equivalence-01-roll",
+      "skill_id": "equivalent_fractions",
+      "prompt": "Two 1 m rolls are joined. Which fraction of a metre names their combined length?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "eight-quarters",
+        "expected": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "eight-quarters",
+            "value": {
+              "numerator": 8,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "two-quarters",
+            "value": {
+              "numerator": 2,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "One metre contains four quarters. How many quarters are in two metres?",
+      "success_feedback": "The combined length is 8/4 m.",
+      "hint": "Each whole metre is four quarters.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Metres",
+          "Quarter-metre pieces"
+        ],
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "8"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clinic-practice-equivalence-01-mark",
+      "skill_id": "equivalent_fractions",
+      "practice_only": true,
+      "prompt": "A single 1/2 m mark covers how many quarters of a metre?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "two-quarters",
+        "expected": {
+          "numerator": 1,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "one-quarter",
+            "value": {
+              "numerator": 1,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "two-quarters",
+            "value": {
+              "numerator": 2,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Think of a metre divided into four equal pieces. How many pieces cover half?",
+      "success_feedback": "The half metre is 2/4 m.",
+      "hint": "Cut the half metre into two equal parts. Each part is 1/4 m."
+    },
+    {
+      "id": "power-fuel-left-reserve",
+      "skill_id": "fraction_subtraction",
+      "prompt": "A test tank starts with 9/4 L and uses 5/4 L. How much remains?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 1,
+          "unit": "L"
+        },
+        "options": []
+      },
+      "retry_feedback": "Both amounts are in halves. Subtract three halves from five halves.",
+      "success_feedback": "Four quarters remain, which is 1 L.",
+      "hint": "The amounts are already in quarters. Subtract the numerators and keep the denominator.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Reading",
+          "Litres"
+        ],
+        "rows": [
+          [
+            "Start",
+            "9/4"
+          ],
+          [
+            "Used",
+            "5/4"
+          ],
+          [
+            "Left",
+            "4/4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "power-fuel-left-tank",
+      "skill_id": "fraction_subtraction",
+      "prompt": "A test tank starts with 7/4 L and uses 3/4 L. How much remains?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 1,
+          "unit": "L"
+        },
+        "options": []
+      },
+      "retry_feedback": "Both amounts are in halves. Subtract three halves from five halves.",
+      "success_feedback": "Four quarters remain, which is 1 L.",
+      "hint": "The amounts are already in quarters. Subtract the numerators and keep the denominator.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Reading",
+          "Litres"
+        ],
+        "rows": [
+          [
+            "Start",
+            "7/4"
+          ],
+          [
+            "Used",
+            "3/4"
+          ],
+          [
+            "Left",
+            "4/4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "power-fuel-left-refill",
+      "skill_id": "fraction_subtraction",
+      "prompt": "A test tank starts with 10/4 L and uses 6/4 L. How much remains?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 1,
+          "unit": "L"
+        },
+        "options": []
+      },
+      "retry_feedback": "Both amounts are in halves. Subtract three halves from five halves.",
+      "success_feedback": "Four quarters remain, which is 1 L.",
+      "hint": "The amounts are already in quarters. Subtract the numerators and keep the denominator.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Reading",
+          "Litres"
+        ],
+        "rows": [
+          [
+            "Start",
+            "10/4"
+          ],
+          [
+            "Used",
+            "6/4"
+          ],
+          [
+            "Left",
+            "4/4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "power-fuel-left-measure",
+      "skill_id": "fraction_subtraction",
+      "prompt": "A test tank starts with 8/4 L and uses 4/4 L. How much remains?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 1,
+          "unit": "L"
+        },
+        "options": []
+      },
+      "retry_feedback": "Both amounts are in halves. Subtract three halves from five halves.",
+      "success_feedback": "Four quarters remain, which is 1 L.",
+      "hint": "The amounts are already in quarters. Subtract the numerators and keep the denominator.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Reading",
+          "Litres"
+        ],
+        "rows": [
+          [
+            "Start",
+            "8/4"
+          ],
+          [
+            "Used",
+            "4/4"
+          ],
+          [
+            "Left",
+            "4/4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "power-shelter-rate-backup",
+      "skill_id": "unit_rates",
+      "prompt": "A backup generator uses 2 L in 4 hours at a steady rate. How many litres does it use per hour?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 2,
+          "unit": "L/h"
+        },
+        "options": []
+      },
+      "retry_feedback": "Divide the total fuel by the number of hours.",
+      "success_feedback": "2 divided by 4 is 1/2 L per hour.",
+      "hint": "Divide total litres by the number of hours.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Hours",
+          "Litres"
+        ],
+        "rows": [
+          [
+            "4",
+            "2"
+          ],
+          [
+            "1",
+            "1/2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "power-shelter-rate-meter",
+      "skill_id": "unit_rates",
+      "prompt": "A backup generator uses 3 L in 6 hours at a steady rate. How many litres does it use per hour?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 1,
+          "denominator": 2,
+          "unit": "L/h"
+        },
+        "options": []
+      },
+      "retry_feedback": "Divide the total fuel by the number of hours.",
+      "success_feedback": "3 divided by 6 is 1/2 L per hour.",
+      "hint": "Divide total litres by the number of hours.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Hours",
+          "Litres"
+        ],
+        "rows": [
+          [
+            "6",
+            "3"
+          ],
+          [
+            "1",
+            "1/2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "supply-route-rate-barge-test",
+      "skill_id": "unit_rates",
+      "prompt": "A test barge carries 6 kits in 3 trips. How many kits does it carry per trip?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "kits/trip"
+        },
+        "options": []
+      },
+      "retry_feedback": "For the barge, divide two kits by one trip.",
+      "success_feedback": "Six kits divided by three trips gives 2 kits per trip.",
+      "hint": "Split six kits evenly across three trips.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Trips",
+          "Kits"
+        ],
+        "rows": [
+          [
+            "3",
+            "6"
+          ],
+          [
+            "1",
+            "2"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "supply-a-ratio-order",
+      "skill_id": "scaling_ratios",
+      "prompt": "Shelter A plans two identical kits. Each needs 2 water units. How many water units should the crew set aside?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 4,
+          "denominator": 1,
+          "unit": "water units"
+        },
+        "options": []
+      },
+      "retry_feedback": "Double both parts of the recipe to keep the same ratio.",
+      "success_feedback": "Two groups of two need 4 water units.",
+      "hint": "Scale the water and blanket quantities by the same factor.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Kits",
+          "Water units"
+        ],
+        "rows": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "2",
+            "4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "supply-a-ratio-supply-table",
+      "skill_id": "scaling_ratios",
+      "prompt": "One Shelter A kit takes 2 water units and 1 blanket. A table shows 2 blankets. What water quantity belongs in that row?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 4,
+          "denominator": 1,
+          "unit": "water units"
+        },
+        "options": []
+      },
+      "retry_feedback": "Double both parts of the recipe to keep the same ratio.",
+      "success_feedback": "The matching water quantity is 4 units.",
+      "hint": "The blanket count doubled. Double the water count as well.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Blankets",
+          "Water units"
+        ],
+        "rows": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "2",
+            "4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "supply-b-ratio-blanket-order",
+      "skill_id": "scaling_ratios",
+      "prompt": "A test order asks for three Shelter B kits. Each kit needs 2 blankets and 1 water unit. How many blankets are needed?",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 6,
+          "denominator": 1,
+          "unit": "blankets"
+        },
+        "options": []
+      },
+      "retry_feedback": "Each of the three kits needs two blankets.",
+      "success_feedback": "Three groups of two require 6 blankets.",
+      "hint": "Scale the two blankets per kit to three kits.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Kits",
+          "Blankets"
+        ],
+        "rows": [
+          [
+            "1",
+            "2"
+          ],
+          [
+            "3",
+            "6"
+          ]
+        ]
+      }
+    }
+  ],
+  "missions": [
+    {
+      "id": "clinic-crossing",
+      "version": 2,
+      "title": "Clinic Crossing",
+      "briefing": "Repair a crossing and deliver 2 crates to the clinic",
+      "width": 7,
+      "height": 5,
+      "tiles": [
+        "...~...",
+        "...~...",
+        "...~...",
+        "...~...",
+        "...~..."
+      ],
+      "sites": [
+        {
+          "id": "depot",
+          "position": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        {
+          "id": "clinic",
+          "position": {
+            "x": 6,
+            "y": 2
+          }
+        }
+      ],
+      "routes": [
+        {
+          "id": "footbridge",
+          "name": "Footbridge",
+          "from": "depot",
+          "to": "clinic",
+          "capacity": 1,
+          "initial_status": "blocked",
+          "crossing_cell": {
+            "x": 3,
+            "y": 2
+          },
+          "cells": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 1,
+              "y": 2
+            },
+            {
+              "x": 2,
+              "y": 2
+            },
+            {
+              "x": 3,
+              "y": 2
+            },
+            {
+              "x": 4,
+              "y": 2
+            },
+            {
+              "x": 5,
+              "y": 2
+            },
+            {
+              "x": 6,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "id": "cart-crossing",
+          "name": "Cart crossing",
+          "from": "depot",
+          "to": "clinic",
+          "capacity": 2,
+          "initial_status": "blocked",
+          "crossing_cell": {
+            "x": 3,
+            "y": 4
+          },
+          "cells": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 0,
+              "y": 3
+            },
+            {
+              "x": 0,
+              "y": 4
+            },
+            {
+              "x": 1,
+              "y": 4
+            },
+            {
+              "x": 2,
+              "y": 4
+            },
+            {
+              "x": 3,
+              "y": 4
+            },
+            {
+              "x": 4,
+              "y": 4
+            },
+            {
+              "x": 5,
+              "y": 4
+            },
+            {
+              "x": 6,
+              "y": 4
+            },
+            {
+              "x": 6,
+              "y": 3
+            },
+            {
+              "x": 6,
+              "y": 2
+            }
+          ]
+        }
+      ],
+      "jobs": [
+        {
+          "id": "repair-footbridge",
+          "route_id": "footbridge",
+          "repair_cost": {
+            "numerator": 3,
+            "denominator": 2,
+            "unit": "m"
+          },
+          "challenge_id": "clinic-footbridge-add-01",
+          "prerequisite_ids": []
+        },
+        {
+          "id": "repair-cart-crossing",
+          "route_id": "cart-crossing",
+          "repair_cost": {
+            "numerator": 2,
+            "denominator": 1,
+            "unit": "m"
+          },
+          "challenge_id": "clinic-cart-equivalence-01",
+          "prerequisite_ids": []
+        }
+      ],
+      "objectives": [
+        {
+          "id": "clinic-resupplied",
+          "kind": "deliver_crates",
+          "required": true,
+          "site_id": "clinic",
+          "crates": 2,
+          "prerequisite_ids": []
+        }
+      ],
+      "initial_stock": {
+        "timber": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "m"
+        },
+        "depot_crates": 2,
+        "clinic_crates": 0
+      }
+    },
+    {
+      "id": "keep-the-lights-on",
+      "version": 2,
+      "title": "Keep the Lights On",
+      "briefing": "Give the clinic and shelter at least two hours of power from the shared fuel depot.",
+      "width": 7,
+      "height": 5,
+      "tiles": [
+        ".......",
+        ".......",
+        ".......",
+        ".......",
+        "......."
+      ],
+      "sites": [
+        {
+          "id": "depot",
+          "position": {
+            "x": 1,
+            "y": 2
+          }
+        },
+        {
+          "id": "clinic",
+          "position": {
+            "x": 5,
+            "y": 1
+          }
+        },
+        {
+          "id": "shelter",
+          "position": {
+            "x": 5,
+            "y": 3
+          }
+        }
+      ],
+      "routes": [],
+      "jobs": [],
+      "objectives": [],
+      "power": {
+        "fuel": {
+          "numerator": 5,
+          "denominator": 2,
+          "unit": "L"
+        },
+        "sites": [
+          {
+            "site_id": "clinic",
+            "name": "Clinic",
+            "marker": "C",
+            "rate": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "L/h"
+            },
+            "required_hours": 2,
+            "max_hours": 3,
+            "challenge_id": "power-fuel-left"
+          },
+          {
+            "site_id": "shelter",
+            "name": "Shelter",
+            "marker": "S",
+            "rate": {
+              "numerator": 1,
+              "denominator": 2,
+              "unit": "L/h"
+            },
+            "required_hours": 2,
+            "max_hours": 2,
+            "challenge_id": "power-shelter-rate"
+          }
+        ]
+      }
+    },
+    {
+      "id": "island-supply-run",
+      "version": 2,
+      "title": "Island Supply Run",
+      "briefing": "Assemble and deliver two kits to Shelter A and one to Shelter B.",
+      "width": 7,
+      "height": 5,
+      "tiles": [
+        "...~...",
+        "...~...",
+        "...~...",
+        "...~...",
+        "...~..."
+      ],
+      "sites": [
+        {
+          "id": "depot",
+          "position": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        {
+          "id": "shelter-a",
+          "position": {
+            "x": 6,
+            "y": 1
+          }
+        },
+        {
+          "id": "shelter-b",
+          "position": {
+            "x": 6,
+            "y": 4
+          }
+        }
+      ],
+      "routes": [
+        {
+          "id": "foot-a",
+          "name": "North foot route",
+          "to": "shelter-a",
+          "capacity": 1,
+          "initial_status": "open",
+          "crossing_cell": {
+            "x": 3,
+            "y": 1
+          },
+          "cells": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 0,
+              "y": 1
+            },
+            {
+              "x": 1,
+              "y": 1
+            },
+            {
+              "x": 2,
+              "y": 1
+            },
+            {
+              "x": 3,
+              "y": 1
+            },
+            {
+              "x": 4,
+              "y": 1
+            },
+            {
+              "x": 5,
+              "y": 1
+            },
+            {
+              "x": 6,
+              "y": 1
+            }
+          ],
+          "from": "depot"
+        },
+        {
+          "id": "barge-a",
+          "name": "Barge to Shelter A",
+          "to": "shelter-a",
+          "capacity": 2,
+          "initial_status": "open",
+          "crossing_cell": {
+            "x": 3,
+            "y": 2
+          },
+          "cells": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 1,
+              "y": 2
+            },
+            {
+              "x": 2,
+              "y": 2
+            },
+            {
+              "x": 3,
+              "y": 2
+            },
+            {
+              "x": 4,
+              "y": 2
+            },
+            {
+              "x": 5,
+              "y": 2
+            },
+            {
+              "x": 6,
+              "y": 2
+            },
+            {
+              "x": 6,
+              "y": 1
+            }
+          ],
+          "from": "depot"
+        },
+        {
+          "id": "foot-b",
+          "name": "South foot route",
+          "to": "shelter-b",
+          "capacity": 1,
+          "initial_status": "open",
+          "crossing_cell": {
+            "x": 3,
+            "y": 4
+          },
+          "cells": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 0,
+              "y": 3
+            },
+            {
+              "x": 0,
+              "y": 4
+            },
+            {
+              "x": 1,
+              "y": 4
+            },
+            {
+              "x": 2,
+              "y": 4
+            },
+            {
+              "x": 3,
+              "y": 4
+            },
+            {
+              "x": 4,
+              "y": 4
+            },
+            {
+              "x": 5,
+              "y": 4
+            },
+            {
+              "x": 6,
+              "y": 4
+            }
+          ],
+          "from": "depot"
+        }
+      ],
+      "jobs": [],
+      "objectives": [],
+      "supplies": {
+        "water": 6,
+        "blankets": 5,
+        "route_challenge_id": "supply-route-rate",
+        "bonus_route_id": "barge-a",
+        "shelters": [
+          {
+            "site_id": "shelter-a",
+            "name": "Shelter A",
+            "marker": "A",
+            "water_per_kit": 2,
+            "blankets_per_kit": 1,
+            "required_kits": 2,
+            "challenge_id": "supply-a-ratio"
+          },
+          {
+            "site_id": "shelter-b",
+            "name": "Shelter B",
+            "marker": "B",
+            "water_per_kit": 1,
+            "blankets_per_kit": 2,
+            "required_kits": 1,
+            "challenge_id": "supply-b-ratio"
+          }
+        ]
+      }
+    }
+  ]
+}

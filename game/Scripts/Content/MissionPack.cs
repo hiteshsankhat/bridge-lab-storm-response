@@ -1,6 +1,10 @@
 #nullable enable
 
 using System;
+using System.Buffers.Binary;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.IO;
 
 public sealed record MissionPack(
@@ -13,7 +17,21 @@ public sealed record PackChallenge(
     string Id, string SkillId, string Prompt,
     PackAnswer Answer, string RetryFeedback, string SuccessFeedback,
     string? Hint = null, PackVisualModel? VisualModel = null,
-    string? VariantGroupId = null, bool PracticeOnly = false);
+    string? VariantGroupId = null, bool PracticeOnly = false, string[]? OpeningVariantIds = null)
+{
+    public PackChallenge ChooseOpeningVariant(Func<string, PackChallenge> getChallenge, ClinicAttemptMetadata? metadata, long sequence)
+    {
+        if (OpeningVariantIds is not { Length: > 0 } variants || metadata is null)
+            return this;
+
+        var options = variants.Append(Id).Order(StringComparer.Ordinal).ToArray();
+        var key = FormattableString.Invariant($"{metadata.Seed}:{sequence}:opening");
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
+        return getChallenge(options[BinaryPrimitives.ReadUInt32LittleEndian(hash) % (uint)options.Length]);
+    }
+
+    public bool IsOpeningVariant(string id) => id == Id || OpeningVariantIds?.Contains(id, StringComparer.Ordinal) == true;
+}
 
 public sealed record PackAnswer(string Type, string? CorrectOptionId, PackFraction Expected, PackOption[] Options)
 {

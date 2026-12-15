@@ -217,7 +217,7 @@ public sealed class ClinicMissionState
 
         return new ClinicChallengeSnapshot(
             crossing, [], UsedHint: false, IsSolved: false, JobRunId: jobRunId,
-            ChallengeId: GetCrossing(crossing).Challenge.Id, CurrentHintVisible: false,
+            ChallengeId: Board.ChooseOpeningQuestion(crossing, _metadata, startedAtCommand).Id, CurrentHintVisible: false,
             Submissions: [], StartedAtCommand: startedAtCommand);
     }
 
@@ -226,7 +226,7 @@ public sealed class ClinicMissionState
         var original = GetCrossing(job.Crossing).Challenge;
         var challenge = job.Phase switch
         {
-            ClinicQuestionPhase.Main => original,
+            ClinicQuestionPhase.Main => Board.ChooseOpeningQuestion(job.Crossing, _metadata, job.StartedAtCommand),
             ClinicQuestionPhase.Practice => Board.FindPrerequisiteQuestion(original, _metadata, job.StartedAtCommand),
             ClinicQuestionPhase.Retry => Board.FindRetryQuestion(original, _metadata, job.StartedAtCommand),
             _ => null

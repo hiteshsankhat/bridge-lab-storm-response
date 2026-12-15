@@ -36,6 +36,7 @@ public partial class Briefing : Control
 
 		content.GetNode<Button>("Authoring/MissionEditor").Pressed += () => GodotMissionPacks.OpenEditor(GetTree());
 		content.GetNode<Button>("Authoring/LocalPacks").Pressed += () => GodotMissionPacks.OpenLocalPacks(GetTree());
+		content.GetNode<Button>("Authoring/Classroom").Pressed += () => GodotMissionPacks.OpenClassroom(GetTree());
 
 		void Select(MissionPackReference reference, PackMission mission)
 		{

@@ -1,0 +1,21 @@
+PASS clinic-footbridge
+PASS clinic-cart
+PASS bridge-lab-core v1 (schema 1)
+PASS clinic-footbridge-practice
+PASS clinic-cart-retry
+PASS bridge-lab-core v2 (schema 1)
+PASS clinic-footbridge-practice
+PASS clinic-cart-retry
+PASS keep-the-lights-on-success
+PASS island-supply-run-success
+PASS island-supply-run-foot
+PASS bridge-lab-core v3 (schema 2)
+PASS clinic-footbridge
+PASS clinic-cart
+PASS keep-the-lights-on-success
+PASS island-supply-run-success
+PASS island-supply-run-foot
+PASS bridge-lab-core v4 (schema 2)
+PASS unreachable fixture rejected: Scenario 'clinic-footbridge', step 1: There is not enough timber to repair this crossing.
+PASS recorded Clinic attempt (bridge-lab-core v4, rules 2, seed 3762399122, 6 commands, 5 learning events)
+PASS recorded Clinic attempt (bridge-lab-core v4, rules 2, seed 1529910860, 4 commands, 4 learning events)

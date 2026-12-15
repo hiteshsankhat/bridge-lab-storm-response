@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Npgsql" Version="9.0.3" />
+    <Compile Include="../shared/ClassroomContracts.cs" Link="ClassroomContracts.cs" />
+    <Compile Include="../game/Scripts/Content/MissionPack*.cs" Link="Content/%(Filename)%(Extension)" />
+    <Compile Include="../game/Scripts/ClinicBoardDefinition.cs" Link="Content/ClinicBoardDefinition.cs" />
+    <Compile Include="../game/Scripts/ClinicMissionSnapshot.cs" Link="Content/ClinicMissionSnapshot.cs" />
+    <Compile Include="../game/Scripts/ClinicMissionState.cs" Link="Content/ClinicMissionState.cs" />
+    <Compile Include="../game/Scripts/Content/ClinicCommandRunner.cs" Link="Content/ClinicCommandRunner.cs" />
+    <Compile Include="../game/Scripts/Content/CampaignCommandRunner.cs" Link="Content/CampaignCommandRunner.cs" />
+    <Compile Include="../game/Scripts/TimberLength.cs" Link="Content/TimberLength.cs" />
+    <Compile Include="../game/Scripts/ClinicSaveStore.cs" Link="Content/ClinicSaveStore.cs" />
+    <Compile Include="../game/Scripts/Content/ClassroomOutbox.cs" Link="Content/ClassroomOutbox.cs" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <EmbeddedResource Include="Migrations/*.sql" />
+    <Content Include="../game/Content/**/*.json" Link="GameContent/Content/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

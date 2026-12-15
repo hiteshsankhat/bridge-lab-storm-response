@@ -85,3 +85,6 @@ text = "Mission Editor"
 [node name="LocalPacks" type="Button" parent="Page/MenuScroll/Content/Authoring"]
 layout_mode = 2
 text = "Local Packs"
+[node name="Classroom" type="Button" parent="Page/MenuScroll/Content/Authoring"]
+layout_mode = 2
+text = "Classroom"

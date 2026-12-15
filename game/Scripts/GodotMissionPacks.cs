@@ -6,9 +6,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-public sealed record MissionLaunch(string DatabasePath, string? EditorDraftId = null)
+public sealed record MissionLaunch(string DatabasePath, string? EditorDraftId = null, Guid? AssignmentId = null)
 {
-    public string ReturnLabel => EditorDraftId is null ? "Local Packs" : "Return to Editor";
+    public string ReturnLabel => AssignmentId.HasValue ? "Classroom" : EditorDraftId is null ? "Local Packs" : "Return to Editor";
+
+    public SavedClinicAttempt BindAssignment(SavedClinicAttempt attempt) => AssignmentId is { } id
+        ? attempt with { Snapshot = attempt.Snapshot with { Metadata = attempt.Snapshot.Metadata! with { AssignmentId = id } } }
+        : attempt;
 }
 
 public static class GodotMissionPacks
@@ -114,6 +118,8 @@ public static class GodotMissionPacks
         OpenBoard(tree, editor);
     }
 
+    public static void OpenClassroom(SceneTree tree) => OpenBoard(tree, new ClassroomMenu());
+
     public static void OpenLocalPacks(SceneTree tree) => OpenBoard(tree, new LocalPacksMenu());
 
     public static void ReturnFromMission(SceneTree tree, MissionLaunch? launch)
@@ -121,6 +127,10 @@ public static class GodotMissionPacks
         if (launch?.EditorDraftId is { } draftId)
         {
             OpenEditor(tree, draftId);
+        }
+        else if (launch?.AssignmentId is not null)
+        {
+            OpenClassroom(tree);
         }
         else if (launch is not null)
         {

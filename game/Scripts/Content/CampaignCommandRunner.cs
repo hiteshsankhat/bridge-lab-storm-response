@@ -95,6 +95,7 @@ public sealed class CampaignCommandRunner
             }
             else
             {
+                challengeId = GetChallenge(challengeId).ChooseOpeningVariant(GetChallenge, attempt.Snapshot.Metadata, sequence).Id;
                 var runId = FormattableString.Invariant($"{attempt.AttemptId}-job-{sequence}");
                 progress = progress with { Question = new CampaignQuestion(command, runId, challengeId) };
                 events.Add(new("job_started", runId, challengeId));
@@ -223,7 +224,7 @@ public sealed class CampaignCommandRunner
         {
             return supply.Shelters.Single(site => site.SiteId == action.SiteId).ChallengeId;
         }
-        return progress.Results.Any(result => result.Committed && result.ChallengeId == supply.RouteChallengeId)
+        return progress.Results.Any(result => result.Committed && GetChallenge(supply.RouteChallengeId).IsOpeningVariant(result.ChallengeId))
             ? null : supply.RouteChallengeId;
     }
 

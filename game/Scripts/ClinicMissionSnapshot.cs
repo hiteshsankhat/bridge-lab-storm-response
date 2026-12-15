@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Buffers.Binary;
 using System.Linq;
 using System.Security.Cryptography;
@@ -8,7 +9,8 @@ using System.Text.Json.Serialization;
 
 public sealed record ClinicAttemptMetadata(
     int MissionVersion, int RulesVersion, uint Seed,
-    string? PackId = null, int? PackVersion = null, string? MissionId = null)
+    string? PackId = null, int? PackVersion = null, string? MissionId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? AssignmentId = null)
 {
     public const int LegacyRulesVersion = 1;
     public const int CurrentRulesVersion = 2;

@@ -1,0 +1,138 @@
+name: Verify and build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build "game/Bridge Lab Storm Response.csproj"
+      - run: dotnet test tests --filter 'Category!=Classroom'
+      - name: Validate and replay shipped packs
+        shell: bash
+        run: |
+          set -o pipefail
+          tools/validate-content.sh | tee validation.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pack-validation-and-replay
+          path: validation.txt
+
+  classroom:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: bridge_lab
+          POSTGRES_USER: bridge_lab
+          POSTGRES_PASSWORD: classroom_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bridge_lab -d bridge_lab"
+          --health-interval 5s --health-timeout 3s --health-retries 15
+    env:
+      BRIDGE_LAB_TEST_POSTGRES: Host=127.0.0.1;Port=5432;Database=bridge_lab;Username=bridge_lab;Password=classroom_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests --filter Category=Classroom
+
+  desktop:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [game, classroom]
+    runs-on: macos-latest
+    env:
+      GODOT_VERSION: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/cache@v4
+        id: godot
+        with:
+          path: |
+            ~/Library/Application Support/Godot/export_templates/4.8.stable.mono
+            ~/.cache/bridge-godot
+          key: godot-mono-4.8-stable-macos-${{ runner.arch }}
+      - name: Install Godot .NET editor and export templates
+        if: steps.godot.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          release="https://github.com/godotengine/godot-builds/releases/download/$GODOT_VERSION"
+          templates="$HOME/Library/Application Support/Godot/export_templates"
+          mkdir -p "$HOME/.cache/bridge-godot" "$templates"
+          curl -fL --retry 3 "$release/Godot_v${GODOT_VERSION}_mono_macos.$(uname -m).zip" -o "$RUNNER_TEMP/editor.zip"
+          curl -fL --retry 3 "$release/Godot_v${GODOT_VERSION}_mono_export_templates.tpz" -o "$RUNNER_TEMP/templates.tpz"
+          unzip -q "$RUNNER_TEMP/editor.zip" -d "$HOME/.cache/bridge-godot"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/bridge-templates"
+          mv "$RUNNER_TEMP/bridge-templates/templates" "$templates/4.8.stable.mono"
+      - name: Export macOS and Windows
+        shell: bash
+        run: |
+          editor="$(find "$HOME/.cache/bridge-godot" -path '*/Contents/MacOS/Godot' -type f -print -quit)"
+          test -x "$editor"
+          mkdir -p "$RUNNER_TEMP/bridge-release/windows"
+          "$editor" --headless --path game --import
+          "$editor" --headless --path game --export-release macOS "$RUNNER_TEMP/bridge-release/BridgeLab-macOS.zip"
+          "$editor" --headless --path game --export-release "Windows Desktop" "$RUNNER_TEMP/bridge-release/windows/BridgeLab.exe"
+          (cd "$RUNNER_TEMP/bridge-release/windows" && zip -qr ../BridgeLab-Windows.zip .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ github.ref_name }}
+          path: ${{ runner.temp }}/bridge-release/*.zip
+
+  desktop-startup:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: desktop
+    strategy:
+      matrix:
+        include:
+          - runner: macos-latest
+            platform: macOS
+          - runner: windows-latest
+            platform: Windows
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-${{ github.ref_name }}
+          path: desktop
+      - name: Launch the packaged game
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          unzip -q "desktop/BridgeLab-$PLATFORM.zip" -d smoke
+          if [[ "$PLATFORM" == macOS ]]; then
+            executable="$(find smoke -path '*/Contents/MacOS/*' -type f -perm -u+x -print -quit)"
+          else
+            executable="smoke/BridgeLab.exe"
+          fi
+          test -f "$executable"
+          "$executable" --headless --quit-after 120 --log-file "$PWD/startup.log"
+          test -s startup.log
+          cat startup.log
+          if grep -E 'ERROR|Unhandled exception' startup.log; then
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: startup-${{ matrix.platform }}
+          path: startup.log

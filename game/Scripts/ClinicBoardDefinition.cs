@@ -123,6 +123,9 @@ public sealed class ClinicBoardDefinition
         }
     }
 
+    internal PackChallenge ChooseOpeningQuestion(CrossingId crossing, ClinicAttemptMetadata? metadata, long sequence) =>
+        GetRoute(crossing).Challenge.ChooseOpeningVariant(id => _challenges.Single(question => question.Id == id), metadata, sequence);
+
     internal PackChallenge? FindPrerequisiteQuestion(
         PackChallenge original, ClinicAttemptMetadata? metadata, long startedAtCommand) =>
         ChooseChallenge(challenge => challenge.PracticeOnly &&

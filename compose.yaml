@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: bridge_lab
+      POSTGRES_USER: bridge_lab
+      POSTGRES_PASSWORD: ${BRIDGE_LAB_DB_PASSWORD:-bridge_lab_dev}
+    ports:
+      - "127.0.0.1:${BRIDGE_LAB_DB_PORT:-55432}:5432"
+    volumes:
+      - classroom-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bridge_lab -d bridge_lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  classroom-data:

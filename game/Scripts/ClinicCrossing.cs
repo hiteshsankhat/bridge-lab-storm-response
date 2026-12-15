@@ -100,6 +100,9 @@ public partial class ClinicCrossing : Control
 		var saveStore = new ClinicSaveStore(Launch?.DatabasePath ?? ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
 		var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
 		var checkpoint = ClinicCommandRunner.CreateCheckpoint(board, attemptId, saved);
+		checkpoint = Launch?.BindAssignment(checkpoint) ?? checkpoint;
+		if (Launch?.AssignmentId is not null)
+			ClassroomSync.ShowAttemptStatus(debrief, saveStore, attemptId);
 		var mission = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
 		var activeJob = checkpoint.Snapshot.ActiveChallenge;
 		var initialized = false;
@@ -182,6 +185,7 @@ public partial class ClinicCrossing : Control
 				return false;
 			}
 
+			GameplayAudio.AfterSave(this, checkpoint, accepted, command);
 			checkpoint = accepted.Attempt;
 			mission = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
 			activeJob = checkpoint.Snapshot.ActiveChallenge;

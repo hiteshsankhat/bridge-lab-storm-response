@@ -6,6 +6,7 @@
     <RootNamespace>BridgeLabStormResponse</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../shared/ClassroomContracts.cs" Link="ClassroomContracts.cs" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
   </ItemGroup>
 </Project>

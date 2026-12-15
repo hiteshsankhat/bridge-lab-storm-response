@@ -25,6 +25,19 @@ public static class MissionPackValidator
         {
             RequireReference(skills, challenge.SkillId, $"challenge '{challenge.Id}' skill");
             ValidateAnswer(challenge);
+            if (challenge.OpeningVariantIds is { } variants)
+            {
+                Require(!challenge.PracticeOnly && variants.Distinct(StringComparer.Ordinal).Count() == variants.Length,
+                    $"challenge '{challenge.Id}' must list distinct opening variants.");
+                foreach (string id in variants)
+                {
+                    var variant = RequireReference(challenges, id, $"challenge '{challenge.Id}' opening variant");
+                    Require(id != challenge.Id && !variant.PracticeOnly && variant.OpeningVariantIds is null &&
+                        variant.SkillId == challenge.SkillId && variant.Answer.Type == challenge.Answer.Type &&
+                        variant.Answer.Expected.EqualsAmount(challenge.Answer.Expected),
+                        $"opening variant '{id}' must keep the skill, answer type, and exact answer of '{challenge.Id}'.");
+                }
+            }
         }
 
         foreach (var group in challenges.Values.Where(challenge => challenge.VariantGroupId is not null)

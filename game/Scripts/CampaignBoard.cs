@@ -55,6 +55,7 @@ public partial class CampaignBoard : Control
         {
             var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
             checkpoint = rules.CreateCheckpoint(attemptId, saved);
+            checkpoint = Launch?.BindAssignment(checkpoint) ?? checkpoint;
         }
         catch (InvalidDataException error)
         {
@@ -132,6 +133,8 @@ public partial class CampaignBoard : Control
         cancel.Shortcut = new Shortcut { Events = [new InputEventKey { Keycode = Key.Escape }] };
 
         var status = AddLabel(content);
+        if (Launch?.AssignmentId is not null)
+            ClassroomSync.ShowAttemptStatus(content, store, checkpoint.AttemptId);
         var restart = AddButton(content, "Restart mission");
         var back = AddButton(content, Launch?.ReturnLabel ?? "Mission selection");
         string? displayedJob = null;
@@ -315,6 +318,7 @@ public partial class CampaignBoard : Control
                 return;
             }
 
+            GameplayAudio.AfterSave(this, checkpoint, accepted, command);
             checkpoint = accepted.Attempt;
             status.Text = "";
             Refresh();
