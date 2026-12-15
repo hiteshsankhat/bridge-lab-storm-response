@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
@@ -8,6 +9,10 @@ public sealed record SavedClinicAttempt(
     string AttemptId,
     ClinicMissionSnapshot Snapshot,
     string RepairOutcome);
+
+public sealed record ClinicHistoryEntry(
+    SavedClinicAttempt Attempt,
+    DateTimeOffset UpdatedAt);
 
 public sealed class ClinicSaveStore
 {
@@ -69,6 +74,37 @@ public sealed class ClinicSaveStore
             return null;
         }
 
+        return ReadAttempt(reader);
+    }
+
+    public IReadOnlyList<ClinicHistoryEntry> LoadRecentAttempts()
+    {
+        using var connection = new SqliteConnection(_connectionString);
+        connection.Open();
+        EnsureTable(connection);
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT attempt_id, snapshot_json, repair_outcome, updated_at
+            FROM clinic_attempts
+            ORDER BY updated_at DESC, rowid DESC
+            LIMIT 10;
+            """;
+
+        var entries = new List<ClinicHistoryEntry>();
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            entries.Add(new ClinicHistoryEntry(
+                ReadAttempt(reader),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3))));
+        }
+
+        return entries;
+    }
+
+    private static SavedClinicAttempt ReadAttempt(SqliteDataReader reader)
+    {
         var snapshot = JsonSerializer.Deserialize<ClinicMissionSnapshot>(reader.GetString(1))
             ?? throw new InvalidOperationException("The saved mission snapshot is empty.");
 

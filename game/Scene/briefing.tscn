@@ -45,3 +45,14 @@ text = "Start mission"
 [node name="ResumeButton" type="Button" parent="Page/Content"]
 layout_mode = 2
 text = "Resume mission"
+
+[node name="HistoryButton" type="Button" parent="Page/Content"]
+layout_mode = 2
+toggle_mode = true
+text = "Mission history"
+
+[node name="HistoryText" type="RichTextLabel" parent="Page/Content"]
+visible = false
+custom_minimum_size = Vector2(0, 200)
+layout_mode = 2
+focus_mode = 2
