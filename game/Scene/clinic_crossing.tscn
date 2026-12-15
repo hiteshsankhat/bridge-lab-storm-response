@@ -97,6 +97,10 @@ text = "Start Repair"
 layout_mode = 2
 text = "Deliver supplies"
 
+[node name="RestartButton" type="Button" parent="Page/BoardScroll/Content" unique_id=710609847]
+layout_mode = 2
+text = "Restart mission"
+
 [node name="ChallengePanel" type="VBoxContainer" parent="Page/BoardScroll/Content" unique_id=1630312647]
 layout_mode = 2
 

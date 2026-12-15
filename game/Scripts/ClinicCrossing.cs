@@ -35,6 +35,7 @@ public partial class ClinicCrossing : Control
 		var confirmRepair = panel.GetNode<Button>("ConfirmRepairButton");
 		var timberLabel = content.GetNode<Label>("StockStrip/Timber");
 		var deliverButton = content.GetNode<Button>("DeliverButton");
+		var restartButton = content.GetNode<Button>("RestartButton");
 		var depotLabel = content.GetNode<Label>("StockStrip/Depot");
 		var clinicLabel = content.GetNode<Label>("StockStrip/Clinic");
 		var goalLabel = content.GetNode<Label>("Goal");
@@ -358,6 +359,13 @@ public partial class ClinicCrossing : Control
 		};
 
 		replayButton.Pressed += () => GetTree().ReloadCurrentScene();
+
+		restartButton.Pressed += () => GetTree().ReloadCurrentScene();
+
+		if (saved is null)
+		{
+			TrySaveProgress(mission, repairOutcome);
+		}
 
 		RefreshStock();
 		if (saved?.Snapshot.ActiveChallenge is { } activeChallenge)
