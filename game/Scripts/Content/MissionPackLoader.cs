@@ -7,7 +7,7 @@ using System.Text.Json;
 
 public static class MissionPackLoader
 {
-    public const int SupportedSchema = 1;
+    public const int SupportedSchema = 2;
     public const string CatalogPath = "res://Content/catalog.json";
 
     private static readonly MissionPackReference LegacyClinic = new("bridge-lab-core", 1, "clinic-crossing");
@@ -16,8 +16,12 @@ public static class MissionPackLoader
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         RespectRequiredConstructorParameters = true,
-        RespectNullableAnnotations = true
+        RespectNullableAnnotations = true,
+        IgnoreReadOnlyProperties = true,
+        WriteIndented = true
     };
+
+    public static string WriteJson<T>(T value) => JsonSerializer.Serialize(value, JsonOptions);
 
     public static T ReadJson<T>(string json, string source) where T : class
     {
@@ -45,10 +49,10 @@ public static class MissionPackLoader
                 throw new InvalidDataException($"{source}: schema_version must be an integer.");
             }
 
-            if (version != SupportedSchema)
+            if (!SupportsSchema(version))
             {
                 throw new InvalidDataException(
-                    $"{source}: unsupported schema version {version}. Supported version is {SupportedSchema}.");
+                    $"{source}: unsupported schema version {version}. Supported versions are 1 and {SupportedSchema}.");
             }
         }
         catch (JsonException error)
@@ -69,13 +73,35 @@ public static class MissionPackLoader
         return pack;
     }
 
-    public static ClinicBoardDefinition Resolve(
-        ClinicAttemptMetadata? metadata, bool resume,
-        Func<string, string> readText, Func<string, bool> assetExists)
+    public static bool SupportsSchema(int version) => version is 1 or SupportedSchema;
+
+    public static MissionPackReference[] ReadCatalog(string json)
     {
-        var reference = resume
-            ? ReadSavedReference(metadata)
-            : ReadJson<MissionPackReference>(readText(CatalogPath), CatalogPath);
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("missions", out _))
+            {
+                var missions = ReadJson<MissionCatalog>(json, CatalogPath).Missions;
+                if (missions.Length == 0 || missions.Any(mission => mission is null) ||
+                    missions.Select(mission => (mission.PackId, mission.MissionId)).Distinct().Count() != missions.Length)
+                {
+                    throw new InvalidDataException("The campaign must list one or more unique missions.");
+                }
+                return missions;
+            }
+            return [ReadJson<MissionPackReference>(json, CatalogPath)];
+        }
+        catch (JsonException error)
+        {
+            throw new InvalidDataException($"{CatalogPath}: {error.Message}", error);
+        }
+    }
+
+    public static (MissionPack Pack, PackMission Mission) ResolveMission(MissionPackReference reference,
+        Func<string, string> readText, Func<string, bool> assetExists, int? savedMissionVersion = null)
+    {
         MissionPackValidator.RequireId(reference.PackId, "pack ID");
         MissionPackValidator.RequireId(reference.MissionId, "mission ID");
         if (reference.PackVersion < 1)
@@ -90,23 +116,30 @@ public static class MissionPackLoader
             throw new InvalidDataException($"{path}: pack ID or version does not match the requested version.");
         }
 
-        var board = BuildBoard(pack, reference.MissionId);
-        if (resume && metadata is not null && metadata.MissionVersion != board.MissionVersion)
+        var mission = GetMission(pack, reference.MissionId);
+        if (savedMissionVersion is int version && version != mission.Version)
         {
             throw new InvalidDataException($"{path}: the saved mission version does not match the pack.");
         }
 
-        return board;
+        return (pack, mission);
     }
 
     public static ClinicBoardDefinition BuildBoard(MissionPack validatedPack, string missionId)
     {
-        var mission = validatedPack.Missions.SingleOrDefault(item => item.Id == missionId)
-            ?? throw new InvalidDataException($"Pack {validatedPack.Id} does not contain mission {missionId}.");
+        var mission = GetMission(validatedPack, missionId);
+        if (mission.UsesCampaignRules)
+        {
+            throw new InvalidDataException($"Mission '{missionId}' does not use the Clinic Crossing board.");
+        }
         return new ClinicBoardDefinition(validatedPack, mission);
     }
 
-    private static MissionPackReference ReadSavedReference(ClinicAttemptMetadata? metadata)
+    public static PackMission GetMission(MissionPack pack, string missionId) =>
+        pack.Missions.SingleOrDefault(item => item.Id == missionId)
+        ?? throw new InvalidDataException($"Pack {pack.Id} does not contain mission {missionId}.");
+
+    public static MissionPackReference ReadSavedReference(ClinicAttemptMetadata? metadata)
     {
         if (metadata is null)
         {

@@ -4,12 +4,17 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Data.Sqlite;
 
 public sealed record SavedClinicAttempt(
     string AttemptId,
     ClinicMissionSnapshot Snapshot,
-    string RepairOutcome);
+    string RepairOutcome)
+{
+    [JsonIgnore]
+    public bool IsComplete => Snapshot.Campaign?.IsComplete ?? (Snapshot.ClinicCrates >= Snapshot.RequiredCrates);
+}
 
 public sealed record ClinicHistoryEntry(
     SavedClinicAttempt Attempt,
@@ -189,13 +194,12 @@ public sealed class ClinicSaveStore
             """);
         command.Parameters.AddWithValue("$snapshot", JsonSerializer.Serialize(attempt.Snapshot));
         command.Parameters.AddWithValue("$outcome", attempt.RepairOutcome);
-        command.Parameters.AddWithValue("$complete",
-            attempt.Snapshot.ClinicCrates >= attempt.Snapshot.RequiredCrates ? 1 : 0);
+        command.Parameters.AddWithValue("$complete", attempt.IsComplete ? 1 : 0);
         command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         command.ExecuteNonQuery();
     }
 
-    public SavedClinicAttempt? LoadLatestInProgress()
+    public SavedClinicAttempt? LoadLatestInProgress(MissionPackReference? mission = null)
     {
         using var connection = OpenWritable();
 
@@ -204,9 +208,13 @@ public sealed class ClinicSaveStore
             SELECT attempt_id, snapshot_json, repair_outcome
             FROM clinic_attempts
             WHERE is_complete = 0
+              AND ($pack IS NULL OR COALESCE(json_extract(snapshot_json, '$.Metadata.PackId'), 'bridge-lab-core') = $pack)
+              AND ($mission IS NULL OR COALESCE(json_extract(snapshot_json, '$.Metadata.MissionId'), 'clinic-crossing') = $mission)
             ORDER BY updated_at DESC, rowid DESC
             LIMIT 1;
             """;
+        command.Parameters.AddWithValue("$pack", (object?)mission?.PackId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$mission", (object?)mission?.MissionId ?? DBNull.Value);
 
         using var reader = command.ExecuteReader();
         if (!reader.Read())
@@ -217,7 +225,25 @@ public sealed class ClinicSaveStore
         return ReadAttempt(reader);
     }
 
-    public IReadOnlyList<ClinicHistoryEntry> LoadRecentAttempts()
+    public HashSet<(string PackId, string MissionId)> LoadCompletedMissions()
+    {
+        using var connection = OpenWritable();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT DISTINCT COALESCE(json_extract(snapshot_json, '$.Metadata.PackId'), 'bridge-lab-core'),
+                COALESCE(json_extract(snapshot_json, '$.Metadata.MissionId'), 'clinic-crossing')
+            FROM clinic_attempts WHERE is_complete = 1;
+            """;
+        using var reader = command.ExecuteReader();
+        HashSet<(string PackId, string MissionId)> completed = [];
+        while (reader.Read())
+        {
+            completed.Add((reader.GetString(0), reader.GetString(1)));
+        }
+        return completed;
+    }
+
+    public IReadOnlyList<ClinicHistoryEntry> LoadRecentAttempts(bool completedOnly = false)
     {
         using var connection = OpenWritable();
 
@@ -225,9 +251,11 @@ public sealed class ClinicSaveStore
         command.CommandText = """
             SELECT attempt_id, snapshot_json, repair_outcome, updated_at
             FROM clinic_attempts
+            WHERE $completed = 0 OR is_complete = 1
             ORDER BY updated_at DESC, rowid DESC
             LIMIT 10;
             """;
+        command.Parameters.AddWithValue("$completed", completedOnly ? 1 : 0);
 
         var entries = new List<ClinicHistoryEntry>();
         using var reader = command.ExecuteReader();

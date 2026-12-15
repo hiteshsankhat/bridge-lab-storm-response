@@ -1,7 +1,9 @@
 #nullable enable
+
 using Godot;
 using Microsoft.Data.Sqlite;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -10,126 +12,200 @@ public partial class Briefing : Control
 {
 	public override void _Ready()
 	{
-		var startButton = GetNode<Button>("Page/Content/StartButton");
-		var resumeButton = GetNode<Button>("Page/Content/ResumeButton");
-		var historyButton = GetNode<Button>("Page/Content/HistoryButton");
-		var historyText = GetNode<RichTextLabel>("Page/Content/HistoryText");
+		var content = GetNode<VBoxContainer>("Page/MenuScroll/Content");
+		var missionList = content.GetNode<VBoxContainer>("Missions");
+		var briefing = content.GetNode<Label>("Objective");
+		var routeDetails = content.GetNode<Label>("RouteDetails");
+		var start = content.GetNode<Button>("StartButton");
+		var resume = content.GetNode<Button>("ResumeButton");
+		var historyButton = content.GetNode<Button>("HistoryButton");
+		var historyText = content.GetNode<RichTextLabel>("HistoryText");
+		var status = content.GetNode<Label>("LoadStatus");
+		var store = new ClinicSaveStore(ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
+		var buttonGroup = new ButtonGroup();
+		var titles = new Dictionary<(string Pack, string Mission), string>();
+		MissionPackReference? selected = null;
+		SavedClinicAttempt? saved = null;
 
-		var loadStatus = GetNode<Label>("Page/Content/LoadStatus");
-		loadStatus.Hide();
-		startButton.Disabled = true;
-		resumeButton.Hide();
-
-		void ShowLoadError(string message)
+		void ShowError(Exception error)
 		{
-			loadStatus.Text = message;
-			loadStatus.Show();
-			GD.PushError(message);
+			status.Text = error.Message;
+			status.Show();
+			GD.PushError(error.Message);
 		}
 
-		void OpenBoard(ClinicBoardDefinition board, SavedClinicAttempt? attempt = null)
+		content.GetNode<Button>("Authoring/MissionEditor").Pressed += () => GodotMissionPacks.OpenEditor(GetTree());
+		content.GetNode<Button>("Authoring/LocalPacks").Pressed += () => GodotMissionPacks.OpenLocalPacks(GetTree());
+
+		void Select(MissionPackReference reference, PackMission mission)
 		{
+			selected = reference;
+			saved = null;
+			status.Hide();
+			briefing.Text = mission.Briefing;
+			routeDetails.Visible = !mission.UsesCampaignRules;
+			if (routeDetails.Visible)
+			{
+				routeDetails.Text = string.Join("\n", mission.Routes.Select(route =>
+				{
+					var cost = mission.Jobs.Single(job => job.RouteId == route.Id).RepairCost.ToTimber();
+					string cargo = route.Capacity == 1 ? "crate" : "crates";
+					return $"{route.Name} · {TimberLengthText.Format(cost)} · {route.Capacity} {cargo} per trip";
+				}));
+			}
+			start.Disabled = false;
 			try
 			{
-				GodotMissionPacks.OpenBoard(GetTree(), board, attempt);
+				saved = store.LoadLatestInProgress(reference);
 			}
-			catch (Exception error) when (error is IOException or InvalidDataException)
+			catch (Exception error) when (error is SqliteException or JsonException or InvalidDataException)
 			{
-				ShowLoadError(error.Message);
+				ShowError(error);
 			}
+			resume.Visible = saved is not null;
 		}
 
-		try
+		void Open(SavedClinicAttempt? attempt)
 		{
-			var board = GodotMissionPacks.Load();
-			GetNode<Label>("Page/Content/Title").Text = board.Title;
-			GetNode<Label>("Page/Content/Objective").Text = board.Briefing;
-			GetNode<Label>("Page/Content/FootRoute").Text =
-				FormatRoute(board.GetRoute(CrossingId.Footbridge));
-			GetNode<Label>("Page/Content/CartRoute").Text =
-				FormatRoute(board.GetRoute(CrossingId.CartCrossing));
-			startButton.Disabled = false;
-			startButton.Pressed += () => OpenBoard(board);
-			startButton.GrabFocus();
-		}
-		catch (Exception error) when (error is IOException or InvalidDataException)
-		{
-			ShowLoadError(error.Message);
-		}
-
-		var store = new ClinicSaveStore(
-			ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
-
-		historyButton.Toggled += showHistory =>
-		{
-			historyText.Visible = showHistory;
-			if (!showHistory)
+			if (selected is null)
 			{
 				return;
 			}
 
 			try
 			{
-				var attempts = store.LoadRecentAttempts();
-				historyText.Text = attempts.Count == 0
-					? "No mission attempts yet."
-					: string.Join("\n\n", attempts.Select(FormatHistoryEntry));
-				historyText.ScrollToLine(0);
+				var reference = attempt is null ? selected : MissionPackLoader.ReadSavedReference(attempt.Snapshot.Metadata);
+				var (pack, mission) = GodotMissionPacks.LoadMission(reference, attempt?.Snapshot.Metadata?.MissionVersion);
+				GodotMissionPacks.OpenMission(GetTree(), pack, mission, attempt);
 			}
-			catch (Exception error) when (
-				error is SqliteException or JsonException or InvalidOperationException or ArgumentOutOfRangeException)
+			catch (Exception error) when (error is IOException or InvalidDataException)
 			{
-				historyText.Text = "Could not load mission history.";
-				GD.PushError($"Could not load mission history: {error.Message}");
+				ShowError(error);
+			}
+		}
+
+		start.Disabled = true;
+		resume.Hide();
+		start.Pressed += () => Open(null);
+		resume.Pressed += () =>
+		{
+			if (saved is not null)
+			{
+				Open(saved);
 			}
 		};
 
 		try
 		{
-			var saved = store.LoadLatestInProgress();
-			if (saved is null)
+			var completed = store.LoadCompletedMissions();
+			Button? first = null;
+			string? prerequisite = null;
+			bool unlocked = true;
+			foreach (var reference in GodotMissionPacks.LoadCatalog())
+			{
+				var (_, mission) = GodotMissionPacks.LoadMission(reference);
+				var key = (reference.PackId, reference.MissionId);
+				bool complete = completed.Contains(key);
+				titles[key] = mission.Title;
+				var button = new Button
+				{
+					Text = unlocked
+						? mission.Title + (complete ? " · Completed" : "")
+						: $"{mission.Title} · Complete {prerequisite} to unlock",
+					ToggleMode = true,
+					ButtonGroup = buttonGroup,
+					Disabled = !unlocked
+				};
+				missionList.AddChild(button);
+				button.Pressed += () => Select(reference, mission);
+				if (first is null && unlocked)
+				{
+					first = button;
+					button.ButtonPressed = true;
+					Select(reference, mission);
+				}
+				if (unlocked && !complete)
+				{
+					prerequisite = mission.Title;
+				}
+				unlocked &= complete;
+			}
+			first?.GrabFocus();
+		}
+		catch (Exception error) when (error is IOException or InvalidDataException or SqliteException or JsonException)
+		{
+			ShowError(error);
+		}
+
+		historyButton.Toggled += visible =>
+		{
+			historyText.Visible = visible;
+			if (!visible)
 			{
 				return;
 			}
 
-			resumeButton.Show();
-			if (startButton.Disabled)
+			try
 			{
-				resumeButton.GrabFocus();
+				var entries = store.LoadRecentAttempts().Concat(store.LoadRecentAttempts(completedOnly: true))
+					.DistinctBy(entry => entry.Attempt.AttemptId).OrderByDescending(entry => entry.UpdatedAt).ToArray();
+				historyText.Text = entries.Length == 0 ? "No mission attempts yet."
+					: string.Join("\n\n", entries.Select(entry => FormatHistory(entry, titles)));
+				historyText.ScrollToLine(0);
 			}
-			resumeButton.Pressed += () =>
+			catch (Exception error) when (error is SqliteException or JsonException or IOException or InvalidOperationException)
 			{
-				try
-				{
-					OpenBoard(GodotMissionPacks.Load(saved), saved);
-				}
-				catch (Exception error) when (error is IOException or InvalidDataException)
-				{
-					ShowLoadError(error.Message);
-				}
-			};
-		}
-		catch (Exception error) when (
-			error is SqliteException or JsonException or InvalidOperationException)
-		{
-			ShowLoadError($"Could not load the saved mission: {error.Message}");
-		}
+				historyText.Text = "Could not load mission history.";
+				GD.PushError(error.Message);
+			}
+		};
 	}
 
-	private static string FormatRoute(ClinicRouteDefinition route)
-	{
-		var unit = route.Capacity == 1 ? "crate" : "crates";
-		return $"{route.Name} · {TimberLengthText.Format(route.RepairCost)} · {route.Capacity} {unit} per trip";
-	}
-
-	private static string FormatHistoryEntry(ClinicHistoryEntry entry)
+	private static string FormatHistory(ClinicHistoryEntry entry,
+		IReadOnlyDictionary<(string Pack, string Mission), string> titles)
 	{
 		var attempt = entry.Attempt;
-		var delivered = attempt.Snapshot.ClinicCrates;
-		var required = attempt.Snapshot.RequiredCrates;
-		var status = delivered >= required ? "Completed" : "Unfinished";
-		var outcome = string.IsNullOrEmpty(attempt.RepairOutcome) ? "" : $" · {attempt.RepairOutcome}";
+		var metadata = attempt.Snapshot.Metadata;
+		var key = (metadata?.PackId ?? "bridge-lab-core", metadata?.MissionId ?? "clinic-crossing");
+		var title = titles.GetValueOrDefault(key, key.Item2);
+		var state = attempt.IsComplete ? "Completed" : attempt.Snapshot.Campaign?.DeadEnd is not null ? "Dead end" : "Unfinished";
+		var heading = $"{entry.UpdatedAt.ToLocalTime():g} · {title} · {state}";
+		if (attempt.Snapshot.Campaign is { } campaign)
+		{
+			return heading + FormatSkills(campaign.Results.Select(result => (result.SkillId, result.Outcome)));
+		}
 
-		return $"{entry.UpdatedAt.ToLocalTime():g} · {status} · {delivered}/{required} crates{outcome}";
+		var jobs = (attempt.Snapshot.ClosedJobs ?? []).Where(entry => entry.Job.IsSolved)
+			.DistinctBy(entry => entry.Job.JobRunId ?? entry.Job.Crossing.ToString()).ToArray();
+		if (jobs.Length == 0)
+		{
+			return heading + (string.IsNullOrEmpty(attempt.RepairOutcome) ? "" : $" · {attempt.RepairOutcome}");
+		}
+
+		try
+		{
+			var board = GodotMissionPacks.Load(attempt);
+			return heading + FormatSkills(jobs.Select(entry =>
+				(board.GetRoute(entry.Job.Crossing).Challenge.SkillId, entry.Job.Outcome)));
+		}
+		catch (Exception error) when (error is IOException or InvalidDataException)
+		{
+			return heading + "\nSkill details unavailable.";
+		}
 	}
+
+	public static string FormatSkills(IEnumerable<(string SkillId, string Outcome)> outcomes) =>
+		string.Concat(outcomes.GroupBy(entry => entry.SkillId).OrderBy(group => group.Key).Select(group =>
+			$"\n{SkillName(group.Key)} · Independent {group.Count(entry => entry.Outcome == "Independent")}" +
+			$" · Supported {group.Count(entry => entry.Outcome == "Supported")}"));
+
+	private static string SkillName(string id) => id switch
+	{
+		"equivalent_fractions" => "Equivalent fractions",
+		"fraction_addition" => "Fraction addition",
+		"fraction_subtraction" => "Fraction subtraction",
+		"unit_rates" => "Unit rates",
+		"scaling_ratios" => "Scaling ratios",
+		_ => id.Replace('_', ' ')
+	};
 }

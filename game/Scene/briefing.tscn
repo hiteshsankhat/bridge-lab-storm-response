@@ -19,45 +19,69 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Content" type="VBoxContainer" parent="Page" unique_id=979349230]
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="MenuScroll" type="ScrollContainer" parent="Page"]
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Page/MenuScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Page/MenuScroll/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Storm Response"
+
+[node name="Missions" type="VBoxContainer" parent="Page/MenuScroll/Content"]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="Page/Content" unique_id=1003979575]
+[node name="Objective" type="Label" parent="Page/MenuScroll/Content"]
 layout_mode = 2
-text = "Clinic Crossing"
+autowrap_mode = 2
 
-[node name="Objective" type="Label" parent="Page/Content" unique_id=1543091658]
+[node name="RouteDetails" type="Label" parent="Page/MenuScroll/Content"]
+visible = false
 layout_mode = 2
-text = "Repair a crossing and deliver 2 crates to the clinic"
+autowrap_mode = 2
 
-[node name="FootRoute" type="Label" parent="Page/Content" unique_id=1118257422]
-layout_mode = 2
-text = "Footbridge · 1½ m of timber · 1 crate per trip"
-
-[node name="CartRoute" type="Label" parent="Page/Content" unique_id=1175066016]
-layout_mode = 2
-text = "Cart crossing · 2 m of timber · 2 crates per trip"
-
-[node name="StartButton" type="Button" parent="Page/Content" unique_id=2102147447]
+[node name="StartButton" type="Button" parent="Page/MenuScroll/Content"]
 layout_mode = 2
 text = "Start mission"
 
-[node name="ResumeButton" type="Button" parent="Page/Content"]
+[node name="ResumeButton" type="Button" parent="Page/MenuScroll/Content"]
 layout_mode = 2
 text = "Resume mission"
 
-[node name="HistoryButton" type="Button" parent="Page/Content"]
+[node name="HistoryButton" type="Button" parent="Page/MenuScroll/Content"]
 layout_mode = 2
 toggle_mode = true
 text = "Mission history"
 
-[node name="HistoryText" type="RichTextLabel" parent="Page/Content"]
+[node name="HistoryText" type="RichTextLabel" parent="Page/MenuScroll/Content"]
 visible = false
 custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
 focus_mode = 2
 
-[node name="LoadStatus" type="Label" parent="Page/Content"]
+[node name="LoadStatus" type="Label" parent="Page/MenuScroll/Content"]
 visible = false
 layout_mode = 2
 autowrap_mode = 2
+
+[node name="Authoring" type="HBoxContainer" parent="Page/MenuScroll/Content"]
+layout_mode = 2
+
+[node name="MissionEditor" type="Button" parent="Page/MenuScroll/Content/Authoring"]
+layout_mode = 2
+text = "Mission Editor"
+
+[node name="LocalPacks" type="Button" parent="Page/MenuScroll/Content/Authoring"]
+layout_mode = 2
+text = "Local Packs"

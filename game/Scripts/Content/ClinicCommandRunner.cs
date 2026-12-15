@@ -17,13 +17,21 @@ public enum ClinicCommandKind
     DecidePractice,
     CancelRepair,
     ConfirmRepair,
-    Deliver
+    Deliver,
+    AllocatePower,
+    AssembleKits,
+    DeliverKits,
+    ConfirmCampaignJob,
+    CancelCampaignJob
 }
 
 public sealed record ClinicCommand(
     ClinicCommandKind Kind, CrossingId? Crossing = null, string? JobRunId = null,
     string? OptionId = null, int? Numerator = null, int? Denominator = null,
-    bool? AcceptPractice = null, int? Crates = null);
+    bool? AcceptPractice = null, int? Crates = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SiteId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RouteId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Quantity = null);
 
 public sealed record ClinicLearningUpdate(
     string Kind, string? JobRunId = null, string? ChallengeId = null,

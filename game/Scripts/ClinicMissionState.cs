@@ -85,6 +85,35 @@ public sealed class ClinicMissionState
         return null;
     }
 
+    public string? GetDeadEndReason()
+    {
+        int missing = RequiredCrates - ClinicCrates;
+        if (missing <= 0)
+        {
+            return null;
+        }
+        if (DepotCrates < missing)
+        {
+            return $"Deliver {RequiredCrates} crates to the clinic: {missing} still needed, and the depot has {DepotCrates}.";
+        }
+        if (FindOpenRoute(ClinicSiteId.Depot, ClinicSiteId.Clinic, 1) is not null ||
+            Board.Routes.Any(route => GetRequiredTimber(route.Id, new HashSet<CrossingId>()) <= TimberQuarters))
+        {
+            return null;
+        }
+        return $"Deliver {RequiredCrates} crates to the clinic: no route is open and there is too little timber to open one.";
+    }
+
+    private long GetRequiredTimber(CrossingId crossing, HashSet<CrossingId> included)
+    {
+        if (IsOpen(crossing) || !included.Add(crossing))
+        {
+            return 0;
+        }
+        var route = GetCrossing(crossing);
+        return route.RepairCost.Quarters + route.RepairPrerequisites.Sum(id => GetRequiredTimber(id, included));
+    }
+
     public int GetDeliveryAmount(CrossingId crossing)
     {
         if (!CanCarryCargo(crossing, ClinicSiteId.Depot, ClinicSiteId.Clinic, 1))

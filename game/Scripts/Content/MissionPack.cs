@@ -52,13 +52,36 @@ public sealed record PackFraction(int Numerator, int Denominator, string Unit)
     public bool EqualsAmount(PackFraction other) =>
         Denominator != 0 && other.Denominator != 0 && Unit == other.Unit &&
         (long)Numerator * other.Denominator == (long)other.Numerator * Denominator;
+
+    public int ToFuelQuarters(string unit)
+    {
+        long scaled = 4L * Numerator;
+        if (Unit != unit || Denominator <= 0 || Numerator < 0 ||
+            scaled % Denominator != 0 || scaled / Denominator > int.MaxValue)
+        {
+            throw new InvalidDataException($"Fuel amounts and rates must be non-negative multiples of 1/4 {unit}.");
+        }
+        return (int)(scaled / Denominator);
+    }
 }
 
 public sealed record PackMission(
     string Id, int Version, string Title, string Briefing,
     int Width, int Height, string[] Tiles, PackSite[] Sites, PackRoute[] Routes,
-    PackRepairJob[] Jobs, PackObjective[] Objectives, PackStock InitialStock,
-    string[]? AssetPaths = null);
+    PackRepairJob[] Jobs, PackObjective[] Objectives, PackStock? InitialStock = null,
+    string[]? AssetPaths = null, PackPowerMission? Power = null, PackSupplyMission? Supplies = null)
+{
+    public bool UsesCampaignRules => Power is not null || Supplies is not null;
+}
+
+public sealed record PackPowerMission(PackFraction Fuel, PackPowerSite[] Sites);
+public sealed record PackPowerSite(string SiteId, string Name, string Marker, PackFraction Rate,
+    int RequiredHours, int MaxHours, string ChallengeId);
+
+public sealed record PackSupplyMission(int Water, int Blankets, PackShelter[] Shelters,
+    string RouteChallengeId, string BonusRouteId);
+public sealed record PackShelter(string SiteId, string Name, string Marker, int WaterPerKit,
+    int BlanketsPerKit, int RequiredKits, string ChallengeId);
 
 public sealed record PackSite(string Id, ClinicCell Position);
 
@@ -75,3 +98,4 @@ public sealed record PackObjective(
 public sealed record PackStock(PackFraction Timber, int DepotCrates, int ClinicCrates);
 
 public sealed record MissionPackReference(string PackId, int PackVersion, string MissionId);
+public sealed record MissionCatalog(MissionPackReference[] Missions);

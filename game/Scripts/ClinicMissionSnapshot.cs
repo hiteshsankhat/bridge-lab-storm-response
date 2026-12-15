@@ -16,12 +16,16 @@ public sealed record ClinicAttemptMetadata(
     public static bool SupportsRules(int version) => version is LegacyRulesVersion or CurrentRulesVersion;
 
     public static ClinicAttemptMetadata Start(
-        string attemptId, ClinicBoardDefinition board, int rulesVersion = CurrentRulesVersion)
+        string attemptId, ClinicBoardDefinition board, int rulesVersion = CurrentRulesVersion) =>
+        Start(attemptId, board.PackReference, board.MissionVersion, rulesVersion);
+
+    public static ClinicAttemptMetadata Start(string attemptId, MissionPackReference reference,
+        int missionVersion, int rulesVersion = CurrentRulesVersion)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(attemptId));
         var seed = BinaryPrimitives.ReadUInt32LittleEndian(hash);
-        return new ClinicAttemptMetadata(board.MissionVersion, rulesVersion, seed,
-            board.PackReference.PackId, board.PackReference.PackVersion, board.PackReference.MissionId);
+        return new ClinicAttemptMetadata(missionVersion, rulesVersion, seed,
+            reference.PackId, reference.PackVersion, reference.MissionId);
     }
 }
 
@@ -89,4 +93,5 @@ public sealed record ClinicMissionSnapshot(
     ClinicAttemptMetadata? Metadata = null,
     ClosedClinicJob[]? ClosedJobs = null,
     int RequiredCrates = 2,
-    long CommandSequence = 0);
+    long CommandSequence = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CampaignProgress? Campaign = null);

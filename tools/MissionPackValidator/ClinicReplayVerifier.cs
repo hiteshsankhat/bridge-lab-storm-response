@@ -4,7 +4,11 @@ using System.IO;
 
 public static class ClinicReplayVerifier
 {
-    public static ClinicReplayLog Run(string gameDirectory, string databasePath, string attemptId)
+    private delegate AcceptedClinicCommand? ApplyCommand(SavedClinicAttempt attempt, ClinicCommand command,
+        out string? rejection);
+
+    public static ClinicReplayLog Run(string gameDirectory, string databasePath, string attemptId,
+        string? localContent = null)
     {
         var log = new ClinicSaveStore(databasePath).LoadReplay(attemptId);
         var metadata = log.Origin.Snapshot.Metadata;
@@ -14,10 +18,39 @@ public static class ClinicReplayVerifier
         }
 
         string ResourcePath(string resource) => Path.Combine(gameDirectory, resource[6..]);
-        var board = MissionPackLoader.Resolve(metadata, resume: true,
-            resource => File.ReadAllText(ResourcePath(resource)), resource => File.Exists(ResourcePath(resource)));
-        Verify(board, attemptId, log);
+        string ReadPack(string resource)
+        {
+            if (localContent is not null)
+            {
+                var path = Path.Combine(localContent, resource["res://Content/".Length..]);
+                if (File.Exists(path))
+                {
+                    return File.ReadAllText(path);
+                }
+            }
+            return File.ReadAllText(ResourcePath(resource));
+        }
+        var (pack, mission) = MissionPackLoader.ResolveMission(MissionPackLoader.ReadSavedReference(metadata),
+            ReadPack, resource => File.Exists(ResourcePath(resource)),
+            metadata.MissionVersion);
+        if (mission.UsesCampaignRules)
+        {
+            Verify(new CampaignCommandRunner(pack, mission), attemptId, log);
+        }
+        else
+        {
+            Verify(MissionPackLoader.BuildBoard(pack, mission.Id), attemptId, log);
+        }
         return log;
+    }
+
+    public static void Verify(CampaignCommandRunner runner, string attemptId, ClinicReplayLog log)
+    {
+        if (!ClinicCommandRunner.Matches(runner.CreateCheckpoint(attemptId), log.Origin))
+        {
+            throw new InvalidDataException($"Attempt '{attemptId}' has an invalid campaign starting checkpoint.");
+        }
+        VerifyLog(log, runner.TryApply);
     }
 
     public static void Verify(ClinicBoardDefinition board, string attemptId, ClinicReplayLog log)
@@ -36,6 +69,14 @@ public static class ClinicReplayVerifier
             ClinicMissionState.FromSnapshot(board, current.Snapshot).GetChallenge(activeChallenge);
         }
 
+        VerifyLog(log, (SavedClinicAttempt attempt, ClinicCommand command, out string? rejection) =>
+            ClinicCommandRunner.TryApply(board, attempt, command, out rejection));
+    }
+
+    private static void VerifyLog(ClinicReplayLog log, ApplyCommand apply)
+    {
+        var current = log.Origin;
+        string attemptId = current.AttemptId;
         int eventIndex = 0;
         VerifyEvent(ClinicLearningEvent.FromOrigin(current));
         foreach (var entry in log.Commands)
@@ -46,7 +87,7 @@ public static class ClinicReplayVerifier
                 throw new InvalidDataException($"Expected command {expectedSequence}, found {entry.Sequence}.");
             }
 
-            var accepted = ClinicCommandRunner.TryApply(board, current, entry.Command, out var rejection)
+            var accepted = apply(current, entry.Command, out var rejection)
                 ?? throw new InvalidDataException($"Replay rejected command {entry.Sequence} ({entry.Command.Kind}). {rejection}");
             if (!ClinicCommandRunner.Matches(entry.Checkpoint, accepted.Attempt))
             {

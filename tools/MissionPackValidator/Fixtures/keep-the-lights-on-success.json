@@ -1,0 +1,30 @@
+{
+  "id": "keep-the-lights-on-success",
+  "mission_id": "keep-the-lights-on",
+  "steps": [
+    { "action": "allocate_power", "site_id": "clinic", "quantity": 4, "expect_rejected": true },
+    { "action": "allocate_power", "site_id": "clinic", "quantity": 3 },
+    { "action": "confirm_job", "expect_rejected": true },
+    { "action": "submit_answer", "numerator": 1, "denominator": 1 },
+    { "action": "confirm_job" },
+    { "action": "resume" },
+    { "action": "restart", "dead_end_contains": "Shelter" },
+    { "action": "allocate_power", "site_id": "clinic", "quantity": 2 },
+    { "action": "submit_answer", "numerator": 2, "denominator": 1 },
+    { "action": "request_hint" },
+    { "action": "resume" },
+    { "action": "submit_answer", "numerator": 1, "denominator": 1 },
+    { "action": "confirm_job" },
+    { "action": "allocate_power", "site_id": "shelter", "quantity": 2 },
+    { "action": "submit_answer", "numerator": 2, "denominator": 4 },
+    { "action": "confirm_job" }
+  ],
+  "expected": {
+    "fuel_quarters": 0, "water": 0, "blankets": 0, "trips": 0, "bonus_met": false,
+    "sites": [
+      { "site_id": "clinic", "hours": 2 },
+      { "site_id": "shelter", "hours": 2 }
+    ],
+    "outcomes": ["Supported", "Independent"]
+  }
+}

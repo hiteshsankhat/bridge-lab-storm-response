@@ -2,6 +2,7 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -98,9 +99,10 @@ public sealed class ClinicBoardDefinition
         RequiredObjectives = Array.AsReadOnly(mission.Objectives.Where(objective => objective.Required)
             .Select(objective => objective.Id).ToArray());
         RequiredCrates = RequiredObjectives.Max(GetObjectiveTarget);
-        StartingTimber = mission.InitialStock.Timber.ToTimber();
-        StartingDepotCrates = mission.InitialStock.DepotCrates;
-        StartingClinicCrates = mission.InitialStock.ClinicCrates;
+        var stock = mission.InitialStock ?? throw new InvalidDataException("Clinic Crossing requires starting stock.");
+        StartingTimber = stock.Timber.ToTimber();
+        StartingDepotCrates = stock.DepotCrates;
+        StartingClinicCrates = stock.ClinicCrates;
 
         // All supported objectives are clinic crate thresholds. Their prerequisite chain raises the
         // effective threshold to the largest value on that chain.

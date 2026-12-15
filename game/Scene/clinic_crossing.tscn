@@ -102,7 +102,13 @@ layout_mode = 2
 text = "Restart mission"
 
 [node name="ActionStatus" type="Label" parent="Page/BoardScroll/Content" unique_id=30103940]
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
+autowrap_mode = 2
+
+[node name="MissionSelection" type="Button" parent="Page/BoardScroll/Content" unique_id=975538009]
+layout_mode = 2
+text = "Mission selection"
 
 [node name="ChallengePanel" type="VBoxContainer" parent="Page/BoardScroll/Content" unique_id=1630312647]
 layout_mode = 2
@@ -119,43 +125,43 @@ layout_mode = 2
 [node name="AnswerThree" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=616468334]
 layout_mode = 2
 
-[node name="ExactAnswer" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel"]
+[node name="ExactAnswer" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=415870204]
 visible = false
 layout_mode = 2
 
-[node name="Numerator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+[node name="Numerator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=1940920892]
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Numerator"
 
-[node name="Denominator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+[node name="Denominator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=1234400900]
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "Denominator"
 
-[node name="Unit" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+[node name="Unit" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=32147621]
 layout_mode = 2
 
-[node name="SubmitExact" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+[node name="SubmitExact" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=1263834695]
 layout_mode = 2
 text = "Submit answer"
 
-[node name="PracticeOffer" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel"]
+[node name="PracticeOffer" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1672703768]
 visible = false
 layout_mode = 2
 
-[node name="Prompt" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer"]
+[node name="Prompt" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer" unique_id=1499772078]
 layout_mode = 2
 text = "Try a practice question or keep working on this repair."
 
-[node name="PracticeActions" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer"]
+[node name="PracticeActions" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer" unique_id=94516659]
 layout_mode = 2
 
-[node name="PracticeButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions"]
+[node name="PracticeButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions" unique_id=1214108938]
 layout_mode = 2
 text = "Try practice"
 
-[node name="KeepTryingButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions"]
+[node name="KeepTryingButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions" unique_id=133817719]
 layout_mode = 2
 text = "Keep trying"
 
@@ -172,17 +178,17 @@ layout_mode = 2
 [node name="NumberLine" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=1014144268]
 layout_mode = 2
 
-[node name="MeasurementHint" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel"]
+[node name="MeasurementHint" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=22858957]
 visible = false
 layout_mode = 2
 
-[node name="MeasurementStrip" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint"]
+[node name="MeasurementStrip" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint" unique_id=1489695320]
 layout_mode = 2
 
-[node name="MeasurementCaption" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint"]
+[node name="MeasurementCaption" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint" unique_id=1410434644]
 layout_mode = 2
 
-[node name="RatioTable" type="GridContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel"]
+[node name="RatioTable" type="GridContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=1172115907]
 visible = false
 layout_mode = 2
 columns = 2
@@ -216,3 +222,7 @@ focus_mode = 2
 [node name="ReplayButton" type="Button" parent="Page/DebriefPanel" unique_id=884179607]
 layout_mode = 2
 text = "Replay mission"
+
+[node name="MissionSelection" type="Button" parent="Page/DebriefPanel" unique_id=2005509628]
+layout_mode = 2
+text = "Mission selection"

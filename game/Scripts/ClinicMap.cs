@@ -8,12 +8,13 @@ public partial class ClinicMap : TileMapLayer
 
 	private readonly Dictionary<char, Label> _markers = new();
 
-	public void Render(ClinicBoardDefinition board)
+	public void Render(ClinicBoardDefinition board) => RenderRows(board.BuildRows());
+
+	public void RenderRows(string[] rows)
 	{
-		var rows = board.BuildRows();
 		if (GetViewport() is SubViewport viewport)
 		{
-			viewport.Size = new Vector2I(board.Width * CellSize, board.Height * CellSize);
+			viewport.Size = new Vector2I(rows[0].Length * CellSize, rows.Length * CellSize);
 		}
 
 		var colors = new[]
@@ -53,10 +54,11 @@ public partial class ClinicMap : TileMapLayer
 			for (int x = 0; x < rows[y].Length; x++)
 			{
 				char symbol = rows[y][x];
+				int tileIndex = TileOrder.IndexOf(symbol);
 				SetCell(new Vector2I(x, y), sourceId,
-					new Vector2I(TileOrder.IndexOf(symbol), 0));
+					new Vector2I(tileIndex < 0 ? TileOrder.IndexOf('C') : tileIndex, 0));
 
-				if (symbol is 'D' or 'C' or 'F' or 'K')
+				if (char.IsAsciiLetterUpper(symbol))
 				{
 					var marker = new Label
 					{
@@ -78,7 +80,9 @@ public partial class ClinicMap : TileMapLayer
 
 	public void UpdateCrossingMarkers(bool footbridgeOpen, bool cartOpen)
 	{
-		_markers['F'].Text = footbridgeOpen ? "F ✓" : "F ×";
-		_markers['K'].Text = cartOpen ? "K ✓" : "K ×";
+		UpdateMarker('F', footbridgeOpen);
+		UpdateMarker('K', cartOpen);
 	}
+
+	public void UpdateMarker(char marker, bool complete) => _markers[marker].Text = $"{marker} {(complete ? "✓" : "×")}";
 }

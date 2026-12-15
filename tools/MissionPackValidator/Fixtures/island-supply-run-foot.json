@@ -1,0 +1,26 @@
+{
+  "id": "island-supply-run-foot",
+  "mission_id": "island-supply-run",
+  "steps": [
+    { "action": "assemble_kits", "site_id": "shelter-b", "quantity": 1 },
+    { "action": "submit_answer", "numerator": 6, "denominator": 1 },
+    { "action": "confirm_job" },
+    { "action": "deliver_kits", "site_id": "shelter-b", "route_id": "foot-b", "quantity": 1 },
+    { "action": "request_hint" },
+    { "action": "submit_answer", "numerator": 2, "denominator": 1 },
+    { "action": "confirm_job" },
+    { "action": "assemble_kits", "site_id": "shelter-a", "quantity": 2 },
+    { "action": "submit_answer", "numerator": 4, "denominator": 1 },
+    { "action": "confirm_job" },
+    { "action": "deliver_kits", "site_id": "shelter-a", "route_id": "foot-a", "quantity": 1 },
+    { "action": "deliver_kits", "site_id": "shelter-a", "route_id": "foot-a", "quantity": 1 }
+  ],
+  "expected": {
+    "fuel_quarters": 0, "water": 1, "blankets": 1, "trips": 3, "bonus_met": false,
+    "sites": [
+      { "site_id": "shelter-a", "delivered": 2 },
+      { "site_id": "shelter-b", "delivered": 1 }
+    ],
+    "outcomes": ["Independent", "Supported", "Independent"]
+  }
+}

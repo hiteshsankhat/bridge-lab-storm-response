@@ -8,6 +8,7 @@ using System.Linq;
 public partial class ClinicCrossing : Control
 {
 	public SavedClinicAttempt? ResumeAttempt { get; set; }
+	public MissionLaunch? Launch { get; set; }
 
 	public ClinicBoardDefinition? BoardDefinition { get; set; }
 
@@ -52,6 +53,16 @@ public partial class ClinicCrossing : Control
 		var debriefSummary = debrief.GetNode<Label>("DebriefSummary");
 		var debriefJobs = debrief.GetNode<RichTextLabel>("DebriefJobs");
 		var replayButton = debrief.GetNode<Button>("ReplayButton");
+		var debriefBack = debrief.GetNode<Button>("MissionSelection");
+		void ReturnToBriefing() => GodotMissionPacks.ReturnFromMission(GetTree(), Launch);
+		var boardBack = content.GetNode<Button>("MissionSelection");
+		boardBack.Pressed += ReturnToBriefing;
+		debriefBack.Pressed += ReturnToBriefing;
+		if (Launch is not null)
+		{
+			boardBack.Text = Launch.ReturnLabel;
+			debriefBack.Text = Launch.ReturnLabel;
+		}
 		debrief.Hide();
 		var answers = new[]
 		{
@@ -73,8 +84,9 @@ public partial class ClinicCrossing : Control
 			debrief.GetNode<Label>("DebriefTitle").Text = "Clinic Crossing unavailable";
 			debriefSummary.Text = error.Message;
 			debriefJobs.Hide();
-			replayButton.Text = "Back to briefing";
-			replayButton.Pressed += () => GetTree().ChangeSceneToFile("res://Scene/briefing.tscn");
+			replayButton.Text = Launch?.ReturnLabel ?? "Back to briefing";
+			replayButton.Pressed += ReturnToBriefing;
+			debriefBack.Hide();
 			replayButton.GrabFocus();
 			return;
 		}
@@ -85,8 +97,7 @@ public partial class ClinicCrossing : Control
 		cart.Text = board.GetRoute(CrossingId.CartCrossing).Name;
 		missionMap.Render(board);
 
-		var saveStore = new ClinicSaveStore(
-			ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
+		var saveStore = new ClinicSaveStore(Launch?.DatabasePath ?? ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
 		var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
 		var checkpoint = ClinicCommandRunner.CreateCheckpoint(board, attemptId, saved);
 		var mission = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
@@ -212,7 +223,7 @@ public partial class ClinicCrossing : Control
 			debriefJobs.Text = FormatDebriefJobs();
 			boardScroll.Hide();
 			debrief.Show();
-			replayButton.GrabFocus();
+			debriefBack.GrabFocus();
 		}
 
 		int GetDeliveryAmount()
@@ -220,6 +231,22 @@ public partial class ClinicCrossing : Control
 			return panel.Visible
 				? 0
 				: mission.GetDeliveryAmount(selectedCrossing);
+		}
+
+		bool ShowDeadEnd()
+		{
+			if (mission.GetDeadEndReason() is not { } reason)
+			{
+				return false;
+			}
+			panel.Hide();
+			footbridge.Disabled = true;
+			cart.Disabled = true;
+			startRepair.Disabled = true;
+			deliverButton.Hide();
+			ShowActionStatus(reason);
+			FocusWhenReady(restartButton);
+			return true;
 		}
 
 		void RefreshCrossing()
@@ -457,6 +484,10 @@ public partial class ClinicCrossing : Control
 			cart.Disabled = false;
 			RefreshCrossing();
 
+			if (ShowDeadEnd())
+			{
+				return;
+			}
 			var focusTarget = startRepair.Disabled ? footbridge : startRepair;
 
 			if (deliverButton.Visible)
@@ -533,7 +564,7 @@ public partial class ClinicCrossing : Control
 		{
 			try
 			{
-				GodotMissionPacks.OpenBoard(GetTree(), board);
+				GodotMissionPacks.OpenBoard(GetTree(), board, launch: Launch);
 			}
 			catch (Exception error) when (error is IOException or InvalidDataException)
 			{
@@ -551,6 +582,10 @@ public partial class ClinicCrossing : Control
 		if (mission.IsComplete)
 		{
 			ShowDebrief();
+			return;
+		}
+		if (ShowDeadEnd())
+		{
 			return;
 		}
 

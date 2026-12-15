@@ -1,5 +1,19 @@
 {
-  "pack_id": "bridge-lab-core",
-  "pack_version": 2,
-  "mission_id": "clinic-crossing"
+  "missions": [
+    {
+      "pack_id": "bridge-lab-core",
+      "pack_version": 3,
+      "mission_id": "clinic-crossing"
+    },
+    {
+      "pack_id": "bridge-lab-core",
+      "pack_version": 3,
+      "mission_id": "keep-the-lights-on"
+    },
+    {
+      "pack_id": "bridge-lab-core",
+      "pack_version": 3,
+      "mission_id": "island-supply-run"
+    }
+  ]
 }

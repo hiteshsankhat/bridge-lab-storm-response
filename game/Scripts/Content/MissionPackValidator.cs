@@ -12,7 +12,7 @@ public static class MissionPackValidator
     {
         RequireId(pack.Id, "pack ID");
         Require(pack.Version > 0, "pack version must be positive.");
-        Require(pack.SchemaVersion == MissionPackLoader.SupportedSchema,
+        Require(MissionPackLoader.SupportsSchema(pack.SchemaVersion),
             $"unsupported schema version {pack.SchemaVersion}.");
 
         var skills = Index(pack.Skills, skill => skill.Id, "skills");
@@ -39,6 +39,8 @@ public static class MissionPackValidator
 
         foreach (var mission in missions.Values)
         {
+            Require(!mission.UsesCampaignRules || pack.SchemaVersion >= 2,
+                $"mission '{mission.Id}' requires schema version 2.");
             ValidateMission(mission, challenges, assetExists);
         }
     }
@@ -173,11 +175,6 @@ public static class MissionPackValidator
         var jobs = Index(mission.Jobs, job => job.Id, $"{field} jobs");
         var objectives = Index(mission.Objectives, objective => objective.Id, $"{field} objectives");
 
-        Require(sites.Count == 2 && sites.ContainsKey("depot") && sites.ContainsKey("clinic"),
-            $"{field} requires the 'depot' and 'clinic' sites for Clinic Crossing.");
-        Require(routes.Count == 2 && routes.ContainsKey("footbridge") && routes.ContainsKey("cart-crossing"),
-            $"{field} requires the 'footbridge' and 'cart-crossing' routes for Clinic Crossing.");
-
         foreach (var site in sites.Values)
         {
             CheckCell(site.Position, mission, $"{field} site '{site.Id}'");
@@ -190,6 +187,25 @@ public static class MissionPackValidator
         {
             ValidateRoute(route, mission, sites);
         }
+
+        foreach (var path in mission.AssetPaths ?? [])
+        {
+            Require(IsResourcePath(path), $"{field} asset paths must use res:// and stay inside the game folder.");
+            Require(assetExists(path), $"{field} references missing asset '{path}'.");
+        }
+
+        if (mission.UsesCampaignRules)
+        {
+            Require(jobs.Count == 0 && objectives.Count == 0 && mission.InitialStock is null,
+                $"{field} must define its jobs, targets and stock in its power or supplies data.");
+            ValidateCampaignMission(mission, sites, routes, challenges, field);
+            return;
+        }
+
+        Require(sites.Count == 2 && sites.ContainsKey("depot") && sites.ContainsKey("clinic"),
+            $"{field} requires the 'depot' and 'clinic' sites for Clinic Crossing.");
+        Require(routes.Count == 2 && routes.ContainsKey("footbridge") && routes.ContainsKey("cart-crossing"),
+            $"{field} requires the 'footbridge' and 'cart-crossing' routes for Clinic Crossing.");
 
         foreach (var route in mission.Routes)
         {
@@ -222,14 +238,75 @@ public static class MissionPackValidator
         }
 
         ValidatePrerequisites(objectives, objective => objective.PrerequisiteIds, $"{field} objectives");
-        Require(mission.InitialStock.DepotCrates >= 0 && mission.InitialStock.ClinicCrates >= 0,
+        Require(mission.InitialStock is { DepotCrates: >= 0, ClinicCrates: >= 0 },
             $"{field} starting crate counts must be non-negative.");
         mission.InitialStock.Timber.ToTimber();
+    }
 
-        foreach (var path in mission.AssetPaths ?? [])
+    private static void ValidateCampaignMission(PackMission mission, Dictionary<string, PackSite> sites,
+        Dictionary<string, PackRoute> routes, IReadOnlyDictionary<string, PackChallenge> challenges, string field)
+    {
+        Require(sites.ContainsKey("depot") && !(mission.Power is not null && mission.Supplies is not null),
+            $"{field} requires a depot and either power or supply data.");
+        var markers = new HashSet<string>(StringComparer.Ordinal) { "D" };
+        if (mission.Power is { } power)
         {
-            Require(IsResourcePath(path), $"{field} asset paths must use res:// and stay inside the game folder.");
-            Require(assetExists(path), $"{field} references missing asset '{path}'.");
+            var targets = Index(power.Sites, site => site.SiteId, $"{field} power sites");
+            Require(targets.Count > 0 && targets.Count == sites.Count - 1 && routes.Count == 0,
+                $"{field} must specify power for every site except the depot.");
+            long requiredFuel = 0;
+            foreach (var site in targets.Values)
+            {
+                CheckTarget(site.SiteId, site.Name, site.Marker, site.ChallengeId);
+                int rate = site.Rate.ToFuelQuarters("L/h");
+                Require(rate > 0 && site.RequiredHours > 0 && site.MaxHours >= site.RequiredHours &&
+                    (long)rate * site.MaxHours <= int.MaxValue,
+                    $"{field} '{site.SiteId}' needs a positive rate and a valid runtime range.");
+                requiredFuel += (long)rate * site.RequiredHours;
+            }
+            Require(requiredFuel <= power.Fuel.ToFuelQuarters("L"),
+                $"{field} starts with insufficient fuel for its required runtimes.");
+            return;
+        }
+
+        var supply = mission.Supplies!;
+        var shelters = Index(supply.Shelters, shelter => shelter.SiteId, $"{field} shelters");
+        Require(shelters.Count > 0 && shelters.Count == sites.Count - 1 &&
+            routes.Values.All(route => shelters.ContainsKey(route.To)),
+            $"{field} must specify a recipe for every shelter and end routes at a shelter.");
+        CheckChallenge(supply.RouteChallengeId);
+        var bonus = RequireReference(routes, supply.BonusRouteId, $"{field} bonus route");
+        long water = 0;
+        long blankets = 0;
+        foreach (var shelter in shelters.Values)
+        {
+            CheckTarget(shelter.SiteId, shelter.Name, shelter.Marker, shelter.ChallengeId);
+            Require(shelter.WaterPerKit > 0 && shelter.BlanketsPerKit > 0 && shelter.RequiredKits > 0,
+                $"{field} '{shelter.SiteId}' needs positive kit quantities.");
+            Require(routes.Values.Any(route => route.To == shelter.SiteId && route.InitialStatus == "open"),
+                $"{field} '{shelter.SiteId}' has no open supply route.");
+            water += (long)shelter.WaterPerKit * shelter.RequiredKits;
+            blankets += (long)shelter.BlanketsPerKit * shelter.RequiredKits;
+        }
+        Require(water <= supply.Water && blankets <= supply.Blankets,
+            $"{field} starts with insufficient stock for its required kits.");
+        Require(bonus.InitialStatus == "open" && bonus.Capacity >= shelters[bonus.To].RequiredKits,
+            $"{field} bonus route must carry its shelter's full order in one trip.");
+
+        void CheckTarget(string id, string name, string marker, string challengeId)
+        {
+            RequireReference(sites, id, $"{field} target site");
+            Require(id != "depot" && !string.IsNullOrWhiteSpace(name) && marker.Length == 1 &&
+                char.IsAsciiLetterUpper(marker[0]) && markers.Add(marker),
+                $"{field} '{id}' needs a name and a distinct uppercase map marker.");
+            CheckChallenge(challengeId);
+        }
+
+        void CheckChallenge(string id)
+        {
+            var challenge = RequireReference(challenges, id, $"{field} challenge");
+            Require(!challenge.PracticeOnly && challenge.Answer.Type == PackAnswer.ExactFraction,
+                $"{field} challenge '{id}' must accept an exact fraction.");
         }
     }
 
@@ -238,7 +315,8 @@ public static class MissionPackValidator
         var field = $"mission '{mission.Id}' route '{route.Id}'";
         var from = RequireReference(sites, route.From, $"{field} origin");
         var to = RequireReference(sites, route.To, $"{field} destination");
-        Require(from.Id == "depot" && to.Id == "clinic", $"{field} must connect the depot to the clinic.");
+        Require(from.Id == "depot" && to.Id != "depot" && (mission.UsesCampaignRules || to.Id == "clinic"),
+            $"{field} must connect the depot to a destination site.");
         Require(route.Capacity > 0 && !string.IsNullOrWhiteSpace(route.Name) &&
             route.InitialStatus is "open" or "blocked", $"{field} needs a name, positive capacity and valid status.");
         Require(route.Cells.Length >= 3 && route.Cells[0] == from.Position && route.Cells[^1] == to.Position,
