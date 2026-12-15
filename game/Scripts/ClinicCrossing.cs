@@ -83,6 +83,9 @@ public partial class ClinicCrossing : Control
 		var questionSolved = false;
 		confirmRepair.Hide();
 		panel.Hide();
+		footbridge.FocusNeighborBottom = footbridge.GetPathTo(cart);
+		cart.FocusNeighborTop = cart.GetPathTo(footbridge);
+		Callable.From(() => footbridge.GrabFocus()).CallDeferred();
 		startRepair.Disabled = true;
 
 		int GetDeliveryAmount()
@@ -186,6 +189,12 @@ public partial class ClinicCrossing : Control
 			RefreshCrossing();
 
 			var focusTarget = startRepair.Disabled ? footbridge : startRepair;
+
+			if (deliverButton.Visible)
+			{
+				focusTarget = deliverButton;
+			}
+
 			focusTarget.GrabFocus();
 		}
 
@@ -196,6 +205,11 @@ public partial class ClinicCrossing : Control
 		};
 
 		back.Pressed += CloseChallenge;
+
+		back.Shortcut = new Shortcut
+		{
+			Events = [new InputEventKey { Keycode = Key.Escape }]
+		};
 
 		confirmRepair.Pressed += () =>
 		{
