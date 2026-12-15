@@ -26,6 +26,9 @@ public partial class ClinicCrossing : Control
 		var panel = content.GetNode<VBoxContainer>("ChallengePanel");
 		var question = panel.GetNode<Label>("Question");
 		var feedback = panel.GetNode<Label>("Feedback");
+		var hintButton = panel.GetNode<Button>("HintButton");
+		var hintPanel = panel.GetNode<VBoxContainer>("HintPanel");
+		var usedHint = false;
 		var back = panel.GetNode<Button>("BackButton");
 		var confirmRepair = panel.GetNode<Button>("ConfirmRepairButton");
 		var timberLabel = content.GetNode<Label>("StockStrip/Timber");
@@ -129,6 +132,7 @@ public partial class ClinicCrossing : Control
 			}
 
 			feedback.Text = selectedQuestion.SuccessFeedback;
+			hintButton.Hide();
 			foreach (var answer in answers)
 			{
 				answer.Disabled = true;
@@ -145,6 +149,9 @@ public partial class ClinicCrossing : Control
 		startRepair.Pressed += () =>
 		{
 			hadWrongAnswer = false;
+			usedHint = false;
+			hintPanel.Hide();
+			hintButton.Visible = ReferenceEquals(selectedQuestion, footbridgeQuestion);
 			question.Text = selectedQuestion.Prompt;
 			feedback.Text = "";
 
@@ -178,6 +185,12 @@ public partial class ClinicCrossing : Control
 			focusTarget.GrabFocus();
 		}
 
+		hintButton.Pressed += () =>
+		{
+			usedHint = true;
+			hintPanel.Show();
+		};
+
 		back.Pressed += CloseChallenge;
 
 		confirmRepair.Pressed += () =>
@@ -190,7 +203,7 @@ public partial class ClinicCrossing : Control
 
 			timberQuarters -= selectedQuestion.CostInQuarters;
 			selectedQuestion.IsOpen = true;
-			repairOutcome = hadWrongAnswer ? "Supported" : "Independent";
+			repairOutcome = hadWrongAnswer || usedHint ? "Supported" : "Independent";
 			timberLabel.Text = $"Timber {FormatTimber(timberQuarters)}";
 
 			CloseChallenge();

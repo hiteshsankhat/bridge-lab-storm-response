@@ -89,6 +89,22 @@ layout_mode = 2
 [node name="Feedback" type="Label" parent="Page/Content/ChallengePanel" unique_id=801049174]
 layout_mode = 2
 
+[node name="HintButton" type="Button" parent="Page/Content/ChallengePanel" unique_id=579122703]
+layout_mode = 2
+text = "Show hint"
+
+[node name="HintPanel" type="VBoxContainer" parent="Page/Content/ChallengePanel" unique_id=1655525079]
+layout_mode = 2
+
+[node name="NumberLine" type="Label" parent="Page/Content/ChallengePanel/HintPanel" unique_id=1014144268]
+layout_mode = 2
+text = "0 ─ ¼ ─ ½ ─ ¾ ─ 1 ─ 1¼ ─ 1½ m
+Two jumps: 0 → ¾ → 1½ m"
+
+[node name="HintText" type="Label" parent="Page/Content/ChallengePanel/HintPanel" unique_id=286697534]
+layout_mode = 2
+text = "Each plank adds three quarter-metre steps. Count both jumps to find the total."
+
 [node name="ConfirmRepairButton" type="Button" parent="Page/Content/ChallengePanel" unique_id=1262210897]
 layout_mode = 2
 text = "Confirm repair"
