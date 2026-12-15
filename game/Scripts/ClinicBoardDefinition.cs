@@ -50,6 +50,9 @@ public static class ClinicBoardDefinition
              new(2, 4), new(3, 4), new(4, 4), new(5, 4),
              new(6, 4), new(6, 3), new(6, 2)]));
 
+    public static IReadOnlyList<ClinicRouteDefinition> Routes { get; } =
+        Array.AsReadOnly(new[] { Footbridge, CartCrossing });
+
     public static ClinicRouteDefinition GetRoute(CrossingId id) => id switch
     {
         CrossingId.Footbridge => Footbridge,
@@ -67,7 +70,7 @@ public static class ClinicBoardDefinition
             grid[y][RiverColumn] = '~';
         }
 
-        foreach (var route in new[] { Footbridge, CartCrossing })
+        foreach (var route in Routes)
         {
             foreach (var cell in route.Cells)
             {

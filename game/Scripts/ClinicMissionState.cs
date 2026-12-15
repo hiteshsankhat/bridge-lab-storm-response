@@ -20,27 +20,56 @@ public sealed class ClinicMissionState
 
     public int TimberQuarters { get; private set; } = 8;
 
+    public bool CanCarryCargo(
+        CrossingId crossing, ClinicSiteId from, ClinicSiteId to, int crates)
+    {
+        if (crates <= 0 || !IsOpen(crossing))
+        {
+            return false;
+        }
+
+        var route = GetCrossing(crossing);
+        return route.From == from && route.To == to && crates <= route.Capacity;
+    }
+
+    public CrossingId? FindOpenRoute(ClinicSiteId from, ClinicSiteId to, int crates)
+    {
+        foreach (var route in ClinicBoardDefinition.Routes)
+        {
+            if (CanCarryCargo(route.Id, from, to, crates))
+            {
+                return route.Id;
+            }
+        }
+
+        return null;
+    }
+
     public int GetDeliveryAmount(CrossingId crossing)
     {
-        if (!IsOpen(crossing))
+        if (!CanCarryCargo(crossing, ClinicSiteId.Depot, ClinicSiteId.Clinic, 1))
         {
             return 0;
         }
+
         var routeCapacity = GetCrossing(crossing).Capacity;
         var remaining = RequiredCrates - ClinicCrates;
         return Math.Min(routeCapacity, Math.Min(DepotCrates, remaining));
     }
 
-    public bool TryDeliver(CrossingId crossing)
+    public bool TryDeliver(CrossingId crossing) =>
+        TryDeliver(crossing, GetDeliveryAmount(crossing));
+
+    public bool TryDeliver(CrossingId crossing, int crates)
     {
-        var amount = GetDeliveryAmount(crossing);
-        if (amount == 0)
+        if (!CanCarryCargo(crossing, ClinicSiteId.Depot, ClinicSiteId.Clinic, crates) ||
+            crates > DepotCrates || crates > RequiredCrates - ClinicCrates)
         {
             return false;
         }
 
-        DepotCrates -= amount;
-        ClinicCrates += amount;
+        DepotCrates -= crates;
+        ClinicCrates += crates;
         DeliveryTrips++;
         return true;
     }
