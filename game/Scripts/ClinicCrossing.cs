@@ -30,7 +30,6 @@ public partial class ClinicCrossing : Control
 		var feedback = panel.GetNode<Label>("Feedback");
 		var hintButton = panel.GetNode<Button>("HintButton");
 		var hintPanel = panel.GetNode<VBoxContainer>("HintPanel");
-		var usedHint = false;
 		var back = panel.GetNode<Button>("BackButton");
 		var confirmRepair = panel.GetNode<Button>("ConfirmRepairButton");
 		var timberLabel = content.GetNode<Label>("StockStrip/Timber");
@@ -75,6 +74,13 @@ public partial class ClinicCrossing : Control
 		var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
 		var attemptMetadata = saved?.Snapshot.Metadata
 			?? ClinicAttemptMetadata.ForVersionOne(attemptId);
+		var activeJob = saved?.Snapshot.ActiveChallenge;
+		if (activeJob is not null && string.IsNullOrEmpty(activeJob.JobRunId))
+		{
+			activeJob = activeJob with { JobRunId = $"{attemptId}-legacy-repair" };
+		}
+
+		var closedJobs = saved?.Snapshot.ClosedJobs ?? Array.Empty<ClosedClinicJob>();
 
 		var selectedQuestion = mission.IsOpen(CrossingId.CartCrossing)
 			? cartQuestion
@@ -83,11 +89,8 @@ public partial class ClinicCrossing : Control
 			mission.IsOpen(CrossingId.Footbridge),
 			mission.IsOpen(CrossingId.CartCrossing));
 
-		var hadWrongAnswer = false;
 		var repairOutcome = saved?.RepairOutcome ?? "";
 		deliverButton.Hide();
-		var questionSolved = false;
-		var submittedChoices = Array.Empty<int>();
 		confirmRepair.Hide();
 		panel.Hide();
 		footbridge.FocusNeighborBottom = footbridge.GetPathTo(cart);
@@ -105,14 +108,18 @@ public partial class ClinicCrossing : Control
 		bool TrySaveProgress(
 			ClinicMissionState nextMission,
 			string outcome,
-			ClinicChallengeSnapshot? activeChallenge = null)
+			ClinicChallengeSnapshot? activeChallenge = null,
+			ClosedClinicJob[]? history = null)
 		{
+			var nextHistory = history ?? closedJobs;
+
 			try
 			{
 				var snapshot = nextMission.CreateSnapshot() with
 				{
 					ActiveChallenge = activeChallenge,
-					Metadata = attemptMetadata
+					Metadata = attemptMetadata,
+					ClosedJobs = nextHistory
 				};
 				saveStore.Save(new SavedClinicAttempt(attemptId, snapshot, outcome));
 			}
@@ -124,8 +131,21 @@ public partial class ClinicCrossing : Control
 			}
 
 			mission = nextMission;
+			repairOutcome = outcome;
+			activeJob = activeChallenge;
+			closedJobs = nextHistory;
 			goalLabel.Text = "Deliver 2 crates to the clinic";
 			return true;
+		}
+
+		bool TryCloseJob(
+			ClinicMissionState nextMission,
+			ClinicChallengeSnapshot job,
+			bool repairCommitted)
+		{
+			ClosedClinicJob[] history = [.. closedJobs, new(job, repairCommitted)];
+			var outcome = repairCommitted ? job.Outcome : repairOutcome;
+			return TrySaveProgress(nextMission, outcome, history: history);
 		}
 
 		int GetDeliveryAmount()
@@ -167,72 +187,80 @@ public partial class ClinicCrossing : Control
 			RefreshCrossing();
 		}
 
-		void ShowChallenge(ClinicChallengeSnapshot challenge)
+		void RefreshQuestionResult(ClinicChallengeSnapshot job)
 		{
-			var isFootbridge = challenge.Crossing == CrossingId.Footbridge;
-			selectedQuestion = isFootbridge ? footbridgeQuestion : cartQuestion;
-			submittedChoices = challenge.SubmittedChoices;
-			usedHint = challenge.UsedHint;
-			questionSolved = challenge.IsSolved;
-			hadWrongAnswer = Array.Exists(
-				submittedChoices, choice => choice != selectedQuestion.CorrectChoice);
+			var isFootbridge = job.Crossing == CrossingId.Footbridge;
+			feedback.Text = "";
 
-			question.Text = selectedQuestion.Prompt;
-			feedback.Text = hadWrongAnswer ? selectedQuestion.RetryFeedback : "";
-			if (questionSolved)
+			if (job.IsSolved)
 			{
 				feedback.Text = selectedQuestion.SuccessFeedback;
 			}
+			else if (job.SubmittedChoices.Length > 0)
+			{
+				var addedDenominators = isFootbridge && job.SubmittedChoices[^1] == 1;
+				feedback.Text = addedDenominators
+					? "Both planks are measured in quarters. Add 3 + 3 and keep the denominator 4."
+					: selectedQuestion.RetryFeedback;
+			}
 
-			hintButton.Visible = isFootbridge && !questionSolved;
-			hintPanel.Visible = isFootbridge && usedHint;
-			confirmRepair.Visible = questionSolved;
+			hintButton.Visible = isFootbridge && !job.IsSolved;
+			hintPanel.Visible = isFootbridge && job.UsedHint;
+			confirmRepair.Visible = job.IsSolved;
 
+			foreach (var answer in answers)
+			{
+				answer.Disabled = job.IsSolved;
+			}
+		}
+
+		void ShowChallenge(ClinicChallengeSnapshot job)
+		{
+			selectedQuestion = job.Crossing == CrossingId.Footbridge
+				? footbridgeQuestion
+				: cartQuestion;
+			question.Text = selectedQuestion.Prompt;
 			for (int i = 0; i < answers.Length; i++)
 			{
 				answers[i].Text = selectedQuestion.Choices[i];
-				answers[i].Disabled = questionSolved;
 			}
 
+			RefreshQuestionResult(job);
 			panel.Show();
 			RefreshCrossing();
 			footbridge.Disabled = true;
 			cart.Disabled = true;
 			startRepair.Disabled = true;
 
-			var focusTarget = questionSolved ? confirmRepair : answers[0];
+			var focusTarget = job.IsSolved ? confirmRepair : answers[0];
 			Callable.From(() => focusTarget.GrabFocus()).CallDeferred();
 		}
 
 		void CheckAnswer(int choice)
 		{
-			bool isCorrect = choice == selectedQuestion.CorrectChoice;
-			int[] nextChoices = [.. submittedChoices, choice];
-			var challenge = new ClinicChallengeSnapshot(
-				selectedQuestion.Crossing, nextChoices, usedHint, IsSolved: isCorrect);
-			if (!TrySaveProgress(mission, repairOutcome, challenge))
+			if (activeJob is not { IsSolved: false } job ||
+				job.Crossing != selectedQuestion.Crossing ||
+				choice < 0 || choice >= selectedQuestion.Choices.Length)
 			{
 				return;
 			}
 
-			submittedChoices = nextChoices;
-			if (!isCorrect)
+			var nextJob = job with
 			{
-				feedback.Text = selectedQuestion.RetryFeedback;
-				hadWrongAnswer = true;
+				SubmittedChoices = [.. job.SubmittedChoices, choice],
+				IsSolved = choice == selectedQuestion.CorrectChoice
+			};
+
+			if (!TrySaveProgress(mission, repairOutcome, nextJob))
+			{
 				return;
 			}
 
-			feedback.Text = selectedQuestion.SuccessFeedback;
-			hintButton.Hide();
-			foreach (var answer in answers)
+			RefreshQuestionResult(nextJob);
+			if (nextJob.IsSolved)
 			{
-				answer.Disabled = true;
+				confirmRepair.GrabFocus();
 			}
-
-			questionSolved = true;
-			confirmRepair.Show();
-			confirmRepair.GrabFocus();
 		}
 
 		footbridge.Pressed += () => SelectCrossing(footbridgeQuestion);
@@ -240,8 +268,14 @@ public partial class ClinicCrossing : Control
 
 		startRepair.Pressed += () =>
 		{
+			if (activeJob is not null || !mission.CanRepair(selectedQuestion.Crossing))
+			{
+				return;
+			}
+
 			var challenge = new ClinicChallengeSnapshot(
-				selectedQuestion.Crossing, [], UsedHint: false, IsSolved: false);
+				selectedQuestion.Crossing, [], UsedHint: false, IsSolved: false,
+				JobRunId: Guid.NewGuid().ToString("N"));
 			if (!TrySaveProgress(mission, repairOutcome, challenge))
 			{
 				return;
@@ -256,7 +290,6 @@ public partial class ClinicCrossing : Control
 
 		void CloseChallenge()
 		{
-			questionSolved = false;
 			confirmRepair.Hide();
 			panel.Hide();
 			footbridge.Disabled = false;
@@ -275,21 +308,22 @@ public partial class ClinicCrossing : Control
 
 		hintButton.Pressed += () =>
 		{
-			var challenge = new ClinicChallengeSnapshot(
-				selectedQuestion.Crossing, submittedChoices,
-				UsedHint: true, IsSolved: questionSolved);
-			if (!TrySaveProgress(mission, repairOutcome, challenge))
+			if (activeJob is not
+				{ Crossing: CrossingId.Footbridge, IsSolved: false, UsedHint: false } job)
 			{
 				return;
 			}
 
-			usedHint = true;
-			hintPanel.Show();
+			var nextJob = job with { UsedHint = true };
+			if (TrySaveProgress(mission, repairOutcome, nextJob))
+			{
+				RefreshQuestionResult(nextJob);
+			}
 		};
 
 		back.Pressed += () =>
 		{
-			if (TrySaveProgress(mission, repairOutcome))
+			if (activeJob is { } job && TryCloseJob(mission, job, repairCommitted: false))
 			{
 				CloseChallenge();
 			}
@@ -302,20 +336,19 @@ public partial class ClinicCrossing : Control
 
 		confirmRepair.Pressed += () =>
 		{
-			if (!questionSolved)
+			if (activeJob is not { IsSolved: true } job ||
+				job.Crossing != selectedQuestion.Crossing)
 			{
 				return;
 			}
 
 			var nextMission = ClinicMissionState.FromSnapshot(mission.CreateSnapshot());
-			var outcome = hadWrongAnswer || usedHint ? "Supported" : "Independent";
-			if (!nextMission.TryRepair(selectedQuestion.Crossing) ||
-				!TrySaveProgress(nextMission, outcome))
+			if (!nextMission.TryRepair(job.Crossing) ||
+				!TryCloseJob(nextMission, job, repairCommitted: true))
 			{
 				return;
 			}
 
-			repairOutcome = outcome;
 			missionMap.UpdateCrossingMarkers(
 				mission.IsOpen(CrossingId.Footbridge),
 				mission.IsOpen(CrossingId.CartCrossing));
@@ -368,7 +401,7 @@ public partial class ClinicCrossing : Control
 		}
 
 		RefreshStock();
-		if (saved?.Snapshot.ActiveChallenge is { } activeChallenge)
+		if (activeJob is { } activeChallenge)
 		{
 			ShowChallenge(activeChallenge);
 			return;

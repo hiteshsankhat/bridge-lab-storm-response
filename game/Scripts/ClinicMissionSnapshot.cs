@@ -18,7 +18,28 @@ public sealed record ClinicChallengeSnapshot(
     CrossingId Crossing,
     int[] SubmittedChoices,
     bool UsedHint,
-    bool IsSolved);
+    bool IsSolved,
+    string? JobRunId = null)
+{
+    public string Outcome
+    {
+        get
+        {
+            if (!IsSolved)
+            {
+                return "Incomplete";
+            }
+
+            return UsedHint || SubmittedChoices.Length > 1
+                ? "Supported"
+                : "Independent";
+        }
+    }
+}
+
+public sealed record ClosedClinicJob(
+    ClinicChallengeSnapshot Job,
+    bool RepairCommitted);
 
 public sealed record ClinicMissionSnapshot(
     int TimberQuarters,
@@ -28,4 +49,5 @@ public sealed record ClinicMissionSnapshot(
     bool FootbridgeOpen,
     bool CartCrossingOpen,
     ClinicChallengeSnapshot? ActiveChallenge = null,
-    ClinicAttemptMetadata? Metadata = null);
+    ClinicAttemptMetadata? Metadata = null,
+    ClosedClinicJob[]? ClosedJobs = null);
