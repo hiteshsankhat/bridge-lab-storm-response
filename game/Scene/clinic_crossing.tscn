@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://deswbhyeg2x6o"]
 
 [ext_resource type="Script" uid="uid://cew602nstwker" path="res://Scripts/ClinicCrossing.cs" id="1_1dvt2"]
+[ext_resource type="Script" uid="uid://bvpq3wneqkcfr" path="res://Scripts/ClinicMap.cs" id="2_cx2nl"]
 
 [node name="ClinicCrossing" type="Control" unique_id=807604289]
 layout_mode = 3
@@ -47,6 +48,24 @@ text = "Clinic 0 / 2"
 
 [node name="Routes" type="HBoxContainer" parent="Page/Content" unique_id=634028836]
 layout_mode = 2
+
+[node name="MapPanel" type="VBoxContainer" parent="Page/Content/Routes" unique_id=1743621090]
+layout_mode = 2
+
+[node name="MapView" type="SubViewportContainer" parent="Page/Content/Routes/MapPanel" unique_id=1678345936]
+layout_mode = 2
+
+[node name="MapViewport" type="SubViewport" parent="Page/Content/Routes/MapPanel/MapView" unique_id=420326236]
+size = Vector2i(336, 240)
+
+[node name="MissionMap" type="TileMapLayer" parent="Page/Content/Routes/MapPanel/MapView/MapViewport" unique_id=914503603]
+script = ExtResource("2_cx2nl")
+
+[node name="MapLegend" type="Label" parent="Page/Content/Routes/MapPanel" unique_id=238858667]
+layout_mode = 2
+text = "D Depot · C Clinic
+F Footbridge · K Cart crossing
+× Blocked · ✓ Open"
 
 [node name="RouteButtons" type="VBoxContainer" parent="Page/Content/Routes" unique_id=2138567674]
 layout_mode = 2

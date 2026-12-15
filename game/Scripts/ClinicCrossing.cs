@@ -19,6 +19,8 @@ public partial class ClinicCrossing : Control
 	public override void _Ready()
 	{
 		var content = GetNode<VBoxContainer>("Page/Content");
+		var missionMap = content.GetNode<ClinicMap>(
+			"Routes/MapPanel/MapView/MapViewport/MissionMap");
 		var details = content.GetNode<Label>("Routes/RouteDetails");
 		var footbridge = content.GetNode<Button>("Routes/RouteButtons/FootbridgeButton");
 		var cart = content.GetNode<Button>("Routes/RouteButtons/CartButton");
@@ -68,6 +70,8 @@ public partial class ClinicCrossing : Control
 			"Correct. Eight quarters equal 2 m.");
 
 		var selectedQuestion = footbridgeQuestion;
+		missionMap.UpdateCrossingMarkers(
+			footbridgeQuestion.IsOpen, cartQuestion.IsOpen);
 		var timberQuarters = 8;
 		const int requiredCrates = 2;
 		var depotCrates = 2;
@@ -203,6 +207,8 @@ public partial class ClinicCrossing : Control
 
 			timberQuarters -= selectedQuestion.CostInQuarters;
 			selectedQuestion.IsOpen = true;
+			missionMap.UpdateCrossingMarkers(
+				footbridgeQuestion.IsOpen, cartQuestion.IsOpen);
 			repairOutcome = hadWrongAnswer || usedHint ? "Supported" : "Independent";
 			timberLabel.Text = $"Timber {FormatTimber(timberQuarters)}";
 
