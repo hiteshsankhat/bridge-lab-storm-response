@@ -41,3 +41,7 @@ text = "Cart crossing · 2 m of timber · 2 crates per trip"
 [node name="StartButton" type="Button" parent="Page/Content" unique_id=2102147447]
 layout_mode = 2
 text = "Start mission"
+
+[node name="ResumeButton" type="Button" parent="Page/Content"]
+layout_mode = 2
+text = "Resume mission"

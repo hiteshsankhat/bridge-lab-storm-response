@@ -11,6 +11,7 @@ public sealed record SavedClinicAttempt(
 
 public sealed class ClinicSaveStore
 {
+    public const string DatabasePath = "user://clinic-crossing.db";
     private readonly string _connectionString;
 
     public ClinicSaveStore(string databasePath)

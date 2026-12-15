@@ -1,15 +1,19 @@
+#nullable enable
 using Godot;
+using Microsoft.Data.Sqlite;
 using System;
 
 public partial class ClinicCrossing : Control
 {
+	public SavedClinicAttempt? ResumeAttempt { get; set; }
+
 	private sealed record RepairQuestion(
-	CrossingId Crossing,
-	string Prompt,
-	string[] Choices,
-	int CorrectChoice,
-	string RetryFeedback,
-	string SuccessFeedback);
+		CrossingId Crossing,
+		string Prompt,
+		string[] Choices,
+		int CorrectChoice,
+		string RetryFeedback,
+		string SuccessFeedback);
 
 	public override void _Ready()
 	{
@@ -60,21 +64,57 @@ public partial class ClinicCrossing : Control
 			"One metre contains four quarters. How many quarters are in two metres?",
 			"Correct. Eight quarters equal 2 m.");
 
-		var selectedQuestion = footbridgeQuestion;
-		var mission = new ClinicMissionState();
+		var saveStore = new ClinicSaveStore(
+			ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
+		var saved = ResumeAttempt;
+		var mission = saved is null
+			? new ClinicMissionState()
+			: ClinicMissionState.FromSnapshot(saved.Snapshot);
+		var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
+
+		var selectedQuestion = mission.IsOpen(CrossingId.CartCrossing)
+			? cartQuestion
+			: footbridgeQuestion;
 		missionMap.UpdateCrossingMarkers(
 			mission.IsOpen(CrossingId.Footbridge),
 			mission.IsOpen(CrossingId.CartCrossing));
+
 		var hadWrongAnswer = false;
-		var repairOutcome = "";
+		var repairOutcome = saved?.RepairOutcome ?? "";
 		deliverButton.Hide();
 		var questionSolved = false;
 		confirmRepair.Hide();
 		panel.Hide();
 		footbridge.FocusNeighborBottom = footbridge.GetPathTo(cart);
 		cart.FocusNeighborTop = cart.GetPathTo(footbridge);
-		Callable.From(() => footbridge.GrabFocus()).CallDeferred();
 		startRepair.Disabled = true;
+
+		void RefreshStock()
+		{
+			timberLabel.Text = $"Timber {FormatTimber(mission.TimberQuarters)}";
+			var depotUnit = mission.DepotCrates == 1 ? "crate" : "crates";
+			depotLabel.Text = $"Depot {mission.DepotCrates} {depotUnit}";
+			clinicLabel.Text = $"Clinic {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}";
+		}
+
+		bool TrySaveProgress(ClinicMissionState nextMission, string outcome)
+		{
+			try
+			{
+				saveStore.Save(new SavedClinicAttempt(
+					attemptId, nextMission.CreateSnapshot(), outcome));
+			}
+			catch (SqliteException error)
+			{
+				goalLabel.Text = "Could not save progress. Try again.";
+				GD.PushError(error.Message);
+				return false;
+			}
+
+			mission = nextMission;
+			goalLabel.Text = "Deliver 2 crates to the clinic";
+			return true;
+		}
 
 		int GetDeliveryAmount()
 		{
@@ -199,29 +239,43 @@ public partial class ClinicCrossing : Control
 
 		confirmRepair.Pressed += () =>
 		{
-			if (!questionSolved || !mission.TryRepair(selectedQuestion.Crossing))
+			if (!questionSolved)
 			{
 				return;
 			}
+
+			var nextMission = ClinicMissionState.FromSnapshot(mission.CreateSnapshot());
+			var outcome = hadWrongAnswer || usedHint ? "Supported" : "Independent";
+			if (!nextMission.TryRepair(selectedQuestion.Crossing) ||
+				!TrySaveProgress(nextMission, outcome))
+			{
+				return;
+			}
+
+			repairOutcome = outcome;
 			missionMap.UpdateCrossingMarkers(
 				mission.IsOpen(CrossingId.Footbridge),
 				mission.IsOpen(CrossingId.CartCrossing));
-			repairOutcome = hadWrongAnswer || usedHint ? "Supported" : "Independent";
-			timberLabel.Text = $"Timber {FormatTimber(mission.TimberQuarters)}";
+			RefreshStock();
 
 			CloseChallenge();
 		};
 
 		deliverButton.Pressed += () =>
 		{
-			if (panel.Visible || !mission.TryDeliver(selectedQuestion.Crossing))
+			if (panel.Visible)
 			{
 				return;
 			}
 
-			var depotUnit = mission.DepotCrates == 1 ? "crate" : "crates";
-			depotLabel.Text = $"Depot {mission.DepotCrates} {depotUnit}";
-			clinicLabel.Text = $"Clinic {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}";
+			var nextMission = ClinicMissionState.FromSnapshot(mission.CreateSnapshot());
+			if (!nextMission.TryDeliver(selectedQuestion.Crossing) ||
+				!TrySaveProgress(nextMission, repairOutcome))
+			{
+				return;
+			}
+
+			RefreshStock();
 
 			if (mission.IsComplete)
 			{
@@ -242,6 +296,15 @@ public partial class ClinicCrossing : Control
 		};
 
 		replayButton.Pressed += () => GetTree().ReloadCurrentScene();
+
+		RefreshStock();
+		if (saved is not null)
+		{
+			RefreshCrossing();
+		}
+
+		var initialFocus = deliverButton.Visible ? deliverButton : footbridge;
+		Callable.From(() => initialFocus.GrabFocus()).CallDeferred();
 	}
 
 	private static string FormatTimber(int quarters)
