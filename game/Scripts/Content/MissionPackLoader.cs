@@ -113,7 +113,7 @@ public static class MissionPackLoader
             return LegacyClinic;
         }
 
-        if (metadata.RulesVersion != ClinicAttemptMetadata.CurrentRulesVersion)
+        if (!ClinicAttemptMetadata.SupportsRules(metadata.RulesVersion))
         {
             throw new InvalidDataException($"The save uses unsupported rules version {metadata.RulesVersion}.");
         }

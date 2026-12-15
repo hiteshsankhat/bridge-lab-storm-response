@@ -238,6 +238,19 @@ dotnet run --project tools/MissionPackValidator -- game \
 
 Use `tools/MissionPackValidator/Fixtures/clinic-unreachable.pack.json` in place of the pack path to exercise the insufficient-timber failure. The validator reports the first invalid field or failed action and exits with status 1.
 
+## Reproduce a mission attempt
+
+Each scenario above records commands in a temporary SQLite database and verifies the resulting replay. To verify an actual playthrough, use **Project → Open User Data Folder** in Godot to find `clinic-crossing.db`. List the saved attempt IDs and pass one to the headless runner.
+
+```sh
+sqlite3 -readonly "/path/to/clinic-crossing.db" \
+  'SELECT attempt_id FROM clinic_attempts ORDER BY updated_at DESC;'
+dotnet run --project tools/MissionPackValidator -- replay game \
+  "/path/to/clinic-crossing.db" "<attempt-id>"
+```
+
+The runner loads the attempt's pinned mission pack and rules version and checks the logical snapshot after each command. For an older attempt, recording starts from its first resumed checkpoint under this version of the game.
+
 ## Portfolio demo
 
 Show both Clinic Crossing routes, including the different material costs and delivery capacities. Demonstrate an incorrect fraction answer, the visual hint, and a successful retry that opens a crossing. Then publish a changed mission from the editor and show a sample class report where independent and supported results are counted correctly. Capture the matching replay and validation output as engineering artefacts for the demo.

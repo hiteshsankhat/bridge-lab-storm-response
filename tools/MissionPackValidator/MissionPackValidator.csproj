@@ -9,6 +9,8 @@
     <Compile Include="../../game/Scripts/ClinicBoardDefinition.cs" Link="Core/ClinicBoardDefinition.cs" />
     <Compile Include="../../game/Scripts/ClinicMissionState.cs" Link="Core/ClinicMissionState.cs" />
     <Compile Include="../../game/Scripts/ClinicMissionSnapshot.cs" Link="Core/ClinicMissionSnapshot.cs" />
+    <Compile Include="../../game/Scripts/ClinicSaveStore.cs" Link="Core/ClinicSaveStore.cs" />
     <Compile Include="../../game/Scripts/TimberLength.cs" Link="Core/TimberLength.cs" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
   </ItemGroup>
 </Project>

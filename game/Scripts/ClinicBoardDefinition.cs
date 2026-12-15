@@ -1,7 +1,10 @@
 #nullable enable
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 
 public enum ClinicSiteId
 {
@@ -118,15 +121,38 @@ public sealed class ClinicBoardDefinition
         }
     }
 
-    internal PackChallenge? FindPrerequisiteQuestion(PackChallenge original) =>
-        Array.Find(_challenges, challenge => challenge.PracticeOnly &&
-            _skills[original.SkillId].PrerequisiteIds.Contains(challenge.SkillId));
+    internal PackChallenge? FindPrerequisiteQuestion(
+        PackChallenge original, ClinicAttemptMetadata? metadata, long startedAtCommand) =>
+        ChooseChallenge(challenge => challenge.PracticeOnly &&
+            _skills[original.SkillId].PrerequisiteIds.Contains(challenge.SkillId), metadata, startedAtCommand, "practice");
 
-    internal PackChallenge FindRetryQuestion(PackChallenge original) =>
+    internal PackChallenge FindRetryQuestion(
+        PackChallenge original, ClinicAttemptMetadata? metadata, long startedAtCommand) =>
         original.VariantGroupId is null
             ? original
-            : Array.Find(_challenges, challenge => challenge.Id != original.Id &&
-                challenge.VariantGroupId == original.VariantGroupId) ?? original;
+            : ChooseChallenge(challenge => challenge.Id != original.Id &&
+                challenge.VariantGroupId == original.VariantGroupId, metadata, startedAtCommand, "retry") ?? original;
+
+    private PackChallenge? ChooseChallenge(
+        Predicate<PackChallenge> eligible, ClinicAttemptMetadata? metadata, long startedAtCommand, string phase)
+    {
+        if (metadata is null || metadata.RulesVersion == ClinicAttemptMetadata.LegacyRulesVersion)
+        {
+            return Array.Find(_challenges, eligible);
+        }
+
+        // _challenges is sorted by ID so pack definition order cannot change the selected question.
+        var candidates = Array.FindAll(_challenges, eligible);
+        if (candidates.Length == 0)
+        {
+            return null;
+        }
+
+        var key = FormattableString.Invariant($"{metadata.Seed}:{startedAtCommand}:{phase}");
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(key));
+        var index = BinaryPrimitives.ReadUInt32LittleEndian(hash) % (uint)candidates.Length;
+        return candidates[index];
+    }
 
     private static CrossingId ToCrossingId(string id) => id switch
     {

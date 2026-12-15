@@ -2,19 +2,32 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
 
-if (args.Length < 3)
+bool replay = args.FirstOrDefault() == "replay";
+if (replay ? args.Length != 4 : args.Length < 3)
 {
     Console.Error.WriteLine("Usage: MissionPackValidator <game directory> <pack.json> <scenario.json> [...]");
+    Console.Error.WriteLine("       MissionPackValidator replay <game directory> <save database> <attempt ID>");
     return 2;
 }
 
 try
 {
-    var gameDirectory = Path.GetFullPath(args[0]);
+    var gameDirectory = Path.GetFullPath(args[replay ? 1 : 0]);
     if (!Directory.Exists(gameDirectory))
     {
         throw new DirectoryNotFoundException($"Game directory '{gameDirectory}' does not exist.");
+    }
+
+    if (replay)
+    {
+        var log = ClinicReplayVerifier.Run(gameDirectory, args[2], args[3]);
+        var metadata = log.Origin.Snapshot.Metadata!;
+        Console.WriteLine($"PASS {args[3]} ({metadata.PackId} v{metadata.PackVersion}, rules {metadata.RulesVersion}, " +
+            $"seed {metadata.Seed}, {log.Commands.Count} commands, {log.LearningEvents.Count} learning events)");
+        return 0;
     }
 
     var pack = MissionPackLoader.Load(File.ReadAllText(args[1]), args[1],
@@ -47,7 +60,7 @@ try
     Console.WriteLine($"PASS {pack.Id} v{pack.Version} (schema {pack.SchemaVersion})");
     return 0;
 }
-catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
+catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or SqliteException)
 {
     Console.Error.WriteLine(error.Message);
     return 1;

@@ -20,13 +20,15 @@ public sealed class ClinicMissionState
     public bool IsComplete => ClinicCrates >= RequiredCrates;
 
     private readonly HashSet<CrossingId> _openCrossings = new();
+    private readonly ClinicAttemptMetadata? _metadata;
 
     public TimberLength Timber { get; private set; }
     public int TimberQuarters => Timber.Quarters;
 
-    public ClinicMissionState(ClinicBoardDefinition board)
+    public ClinicMissionState(ClinicBoardDefinition board, ClinicAttemptMetadata? metadata = null)
     {
         Board = board;
+        _metadata = metadata;
         Timber = board.StartingTimber;
         DepotCrates = board.StartingDepotCrates;
         ClinicCrates = board.StartingClinicCrates;
@@ -172,7 +174,8 @@ public sealed class ClinicMissionState
         CrossingId crossing,
         ClinicChallengeSnapshot? activeJob,
         string jobRunId,
-        out string? rejection)
+        out string? rejection,
+        long startedAtCommand = 0)
     {
         rejection = activeJob is not null
             ? "Finish or cancel the current repair question first."
@@ -186,7 +189,7 @@ public sealed class ClinicMissionState
         return new ClinicChallengeSnapshot(
             crossing, [], UsedHint: false, IsSolved: false, JobRunId: jobRunId,
             ChallengeId: GetCrossing(crossing).Challenge.Id, CurrentHintVisible: false,
-            Submissions: []);
+            Submissions: [], StartedAtCommand: startedAtCommand);
     }
 
     public PackChallenge GetChallenge(ClinicChallengeSnapshot job)
@@ -195,8 +198,8 @@ public sealed class ClinicMissionState
         var challenge = job.Phase switch
         {
             ClinicQuestionPhase.Main => original,
-            ClinicQuestionPhase.Practice => Board.FindPrerequisiteQuestion(original),
-            ClinicQuestionPhase.Retry => Board.FindRetryQuestion(original),
+            ClinicQuestionPhase.Practice => Board.FindPrerequisiteQuestion(original, _metadata, job.StartedAtCommand),
+            ClinicQuestionPhase.Retry => Board.FindRetryQuestion(original, _metadata, job.StartedAtCommand),
             _ => null
         };
         if (challenge is null || (job.ChallengeId ?? original.Id) != challenge.Id)
@@ -239,7 +242,7 @@ public sealed class ClinicMissionState
             return null;
         }
 
-        var practice = Board.FindPrerequisiteQuestion(GetChallenge(job));
+        var practice = Board.FindPrerequisiteQuestion(GetChallenge(job), _metadata, job.StartedAtCommand);
         if (practice?.Id != job.PendingPracticeId)
         {
             return null;
@@ -331,7 +334,7 @@ public sealed class ClinicMissionState
                 return next;
             }
 
-            var retry = Board.FindRetryQuestion(GetCrossing(job.Crossing).Challenge);
+            var retry = Board.FindRetryQuestion(GetCrossing(job.Crossing).Challenge, _metadata, job.StartedAtCommand);
             return next with { Phase = ClinicQuestionPhase.Retry, ChallengeId = retry.Id,
                 CurrentHintVisible = false };
         }
@@ -343,7 +346,7 @@ public sealed class ClinicMissionState
 
         if (job.Phase == ClinicQuestionPhase.Main && !job.PracticeOffered &&
             history.Count(answer => answer.Phase == ClinicQuestionPhase.Main && !answer.IsCorrect) == 2 &&
-            Board.FindPrerequisiteQuestion(challenge) is { } practice)
+            Board.FindPrerequisiteQuestion(challenge, _metadata, job.StartedAtCommand) is { } practice)
         {
             return next with { PendingPracticeId = practice.Id, PracticeOffered = true };
         }
@@ -370,11 +373,11 @@ public sealed class ClinicMissionState
         DeliveryTrips,
         IsOpen(CrossingId.Footbridge),
         IsOpen(CrossingId.CartCrossing),
-        RequiredCrates: RequiredCrates);
+        Metadata: _metadata, RequiredCrates: RequiredCrates);
 
     public static ClinicMissionState FromSnapshot(ClinicBoardDefinition board, ClinicMissionSnapshot snapshot)
     {
-        var mission = new ClinicMissionState(board)
+        var mission = new ClinicMissionState(board, snapshot.Metadata)
         {
             Timber = new TimberLength(snapshot.TimberQuarters),
             DepotCrates = snapshot.DepotCrates,

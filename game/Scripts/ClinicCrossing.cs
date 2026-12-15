@@ -87,23 +87,11 @@ public partial class ClinicCrossing : Control
 
 		var saveStore = new ClinicSaveStore(
 			ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
-		var mission = saved is null
-			? new ClinicMissionState(board)
-			: ClinicMissionState.FromSnapshot(board, saved.Snapshot);
 		var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
-		var attemptMetadata = (saved?.Snapshot.Metadata ?? ClinicAttemptMetadata.Start(attemptId, board)) with
-		{
-			PackId = board.PackReference.PackId,
-			PackVersion = board.PackReference.PackVersion,
-			MissionId = board.PackReference.MissionId
-		};
-		var activeJob = saved?.Snapshot.ActiveChallenge;
-		if (activeJob is not null && string.IsNullOrEmpty(activeJob.JobRunId))
-		{
-			activeJob = activeJob with { JobRunId = $"{attemptId}-legacy-repair" };
-		}
-
-		var closedJobs = saved?.Snapshot.ClosedJobs ?? Array.Empty<ClosedClinicJob>();
+		var checkpoint = ClinicCommandRunner.CreateCheckpoint(board, attemptId, saved);
+		var mission = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
+		var activeJob = checkpoint.Snapshot.ActiveChallenge;
+		var initialized = false;
 
 		var selectedCrossing = mission.IsOpen(CrossingId.CartCrossing)
 			? CrossingId.CartCrossing
@@ -112,7 +100,6 @@ public partial class ClinicCrossing : Control
 			mission.IsOpen(CrossingId.Footbridge),
 			mission.IsOpen(CrossingId.CartCrossing));
 
-		var repairOutcome = saved?.RepairOutcome ?? "";
 		deliverButton.Hide();
 		confirmRepair.Hide();
 		panel.Hide();
@@ -134,56 +121,71 @@ public partial class ClinicCrossing : Control
 			actionStatus.Visible = message.Length > 0;
 		}
 
-		bool TrySaveProgress(
-			ClinicMissionState nextMission,
-			string outcome,
-			ClinicChallengeSnapshot? activeChallenge = null,
-			ClosedClinicJob[]? history = null)
+		bool TryInitializeAttempt()
 		{
-			var nextHistory = history ?? closedJobs;
+			try
+			{
+				initialized = saveStore.InitializeAttempt(checkpoint, saved);
+				if (!initialized)
+				{
+					ShowActionStatus("This attempt changed. Reopen it from the briefing.");
+				}
+				return initialized;
+			}
+			catch (Exception error) when (error is SqliteException or InvalidDataException or System.Text.Json.JsonException)
+			{
+				ShowActionStatus("Could not save progress. Try again.");
+				GD.PushError(error.Message);
+				return false;
+			}
+		}
+
+		bool TryRunCommand(ClinicCommand command)
+		{
+			var accepted = ClinicCommandRunner.TryApply(board, checkpoint, command, out var rejection);
+			if (accepted is null)
+			{
+				if (rejection is not null)
+				{
+					ShowActionStatus(rejection);
+				}
+				return false;
+			}
+			if (!initialized && !TryInitializeAttempt())
+			{
+				return false;
+			}
 
 			try
 			{
-				var snapshot = nextMission.CreateSnapshot() with
+				if (!saveStore.AppendCommand(checkpoint, command, accepted))
 				{
-					ActiveChallenge = activeChallenge,
-					Metadata = attemptMetadata,
-					ClosedJobs = nextHistory
-				};
-				saveStore.Save(new SavedClinicAttempt(attemptId, snapshot, outcome));
+					ShowActionStatus("This attempt changed. Reopen it from the briefing.");
+					return false;
+				}
 			}
-			catch (SqliteException error)
+			catch (Exception error) when (error is SqliteException or InvalidDataException or System.Text.Json.JsonException)
 			{
 				ShowActionStatus("Could not save progress. Try again.");
 				GD.PushError(error.Message);
 				return false;
 			}
 
-			mission = nextMission;
-			repairOutcome = outcome;
-			activeJob = activeChallenge;
-			closedJobs = nextHistory;
+			checkpoint = accepted.Attempt;
+			mission = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
+			activeJob = checkpoint.Snapshot.ActiveChallenge;
 			ShowActionStatus("");
 			return true;
 		}
 
-		bool TryCloseJob(
-			ClinicMissionState nextMission,
-			ClinicChallengeSnapshot job,
-			bool repairCommitted)
-		{
-			ClosedClinicJob[] history = [.. closedJobs, new(job, repairCommitted)];
-			var outcome = repairCommitted ? job.Outcome : repairOutcome;
-			return TrySaveProgress(nextMission, outcome, history: history);
-		}
-
 		string FormatDebriefJobs()
 		{
+			var closedJobs = checkpoint.Snapshot.ClosedJobs ?? [];
 			if (closedJobs.Length == 0)
 			{
-				return string.IsNullOrEmpty(repairOutcome)
+				return string.IsNullOrEmpty(checkpoint.RepairOutcome)
 					? "No repair question results recorded."
-					: $"Repair question · {repairOutcome}";
+					: $"Repair question · {checkpoint.RepairOutcome}";
 			}
 
 			var rows = Array.ConvertAll(closedJobs, entry =>
@@ -355,9 +357,9 @@ public partial class ClinicCrossing : Control
 			FocusWhenReady(focusTarget);
 		}
 
-		void SaveAnswer(ClinicChallengeSnapshot job, ClinicChallengeSnapshot? nextJob)
+		void RunQuestionCommand(ClinicChallengeSnapshot job, ClinicCommand command)
 		{
-			if (nextJob is null || !TrySaveProgress(mission, repairOutcome, nextJob))
+			if (!TryRunCommand(command) || activeJob is not { } nextJob)
 			{
 				return;
 			}
@@ -384,7 +386,12 @@ public partial class ClinicCrossing : Control
 		{
 			if (activeJob is { } job && job.Crossing == selectedCrossing)
 			{
-				SaveAnswer(job, mission.SubmitAnswer(job, choice));
+				var options = mission.GetChallenge(job).Answer.Options;
+				if (choice < options.Length)
+				{
+					RunQuestionCommand(job, new(ClinicCommandKind.SubmitChoice, JobRunId: job.JobRunId,
+						OptionId: options[choice].Id));
+				}
 			}
 		}
 
@@ -409,14 +416,16 @@ public partial class ClinicCrossing : Control
 				return;
 			}
 
-			SaveAnswer(job, mission.SubmitExactAnswer(job, numerator, denominator));
+			RunQuestionCommand(job, new(ClinicCommandKind.SubmitExact, JobRunId: job.JobRunId,
+				Numerator: numerator, Denominator: denominator));
 		}
 
 		void ChoosePractice(bool accept)
 		{
 			if (activeJob is { } job)
 			{
-				SaveAnswer(job, mission.DecidePractice(job, accept));
+				RunQuestionCommand(job, new(ClinicCommandKind.DecidePractice, JobRunId: job.JobRunId,
+					AcceptPractice: accept));
 			}
 		}
 
@@ -425,21 +434,10 @@ public partial class ClinicCrossing : Control
 
 		startRepair.Pressed += () =>
 		{
-			var challenge = mission.TryStartRepairJob(
-				selectedCrossing, activeJob, Guid.NewGuid().ToString("N"),
-				out var rejection);
-			if (challenge is null)
+			if (TryRunCommand(new(ClinicCommandKind.StartRepair, Crossing: selectedCrossing)) && activeJob is { } job)
 			{
-				ShowActionStatus(rejection ?? "Could not start the repair.");
-				return;
+				ShowChallenge(job);
 			}
-
-			if (!TrySaveProgress(mission, repairOutcome, challenge))
-			{
-				return;
-			}
-
-			ShowChallenge(challenge);
 		};
 
 		answers[0].Pressed += () => CheckAnswer(0);
@@ -471,20 +469,15 @@ public partial class ClinicCrossing : Control
 
 		hintButton.Pressed += () =>
 		{
-			if (activeJob is not { } job || mission.RequestHint(job) is not { } nextJob)
+			if (activeJob is { } job && TryRunCommand(new(ClinicCommandKind.RequestHint, JobRunId: job.JobRunId)))
 			{
-				return;
-			}
-
-			if (TrySaveProgress(mission, repairOutcome, nextJob))
-			{
-				RefreshQuestionResult(nextJob);
+				RefreshQuestionResult(activeJob!);
 			}
 		};
 
 		back.Pressed += () =>
 		{
-			if (activeJob is { } job && TryCloseJob(mission, job, repairCommitted: false))
+			if (activeJob is { } job && TryRunCommand(new(ClinicCommandKind.CancelRepair, JobRunId: job.JobRunId)))
 			{
 				CloseChallenge();
 			}
@@ -504,15 +497,7 @@ public partial class ClinicCrossing : Control
 				return;
 			}
 
-			var nextMission = ClinicMissionState.FromSnapshot(board, mission.CreateSnapshot());
-			if (!nextMission.TryCommitRepair(job))
-			{
-				ShowActionStatus(nextMission.GetRepairRejection(job.Crossing)
-					?? "Could not repair this crossing.");
-				return;
-			}
-
-			if (!TryCloseJob(nextMission, job, repairCommitted: true))
+			if (!TryRunCommand(new(ClinicCommandKind.ConfirmRepair, JobRunId: job.JobRunId)))
 			{
 				return;
 			}
@@ -527,23 +512,8 @@ public partial class ClinicCrossing : Control
 
 		deliverButton.Pressed += () =>
 		{
-			if (panel.Visible)
-			{
-				ShowActionStatus("Close the repair question before delivering supplies.");
-				return;
-			}
-
-			var crossing = selectedCrossing;
-			var crates = mission.GetDeliveryAmount(crossing);
-			var nextMission = ClinicMissionState.FromSnapshot(board, mission.CreateSnapshot());
-			if (!nextMission.TryDeliver(crossing, crates))
-			{
-				ShowActionStatus(nextMission.GetDeliveryRejection(crossing, crates)
-					?? "Could not deliver supplies.");
-				return;
-			}
-
-			if (!TrySaveProgress(nextMission, repairOutcome))
+			var crates = mission.GetDeliveryAmount(selectedCrossing);
+			if (!TryRunCommand(new(ClinicCommandKind.Deliver, Crossing: selectedCrossing, Crates: crates)))
 			{
 				return;
 			}
@@ -575,10 +545,7 @@ public partial class ClinicCrossing : Control
 		replayButton.Pressed += StartFreshAttempt;
 		restartButton.Pressed += StartFreshAttempt;
 
-		if (saved is null)
-		{
-			TrySaveProgress(mission, repairOutcome);
-		}
+		TryInitializeAttempt();
 
 		RefreshStock();
 		if (mission.IsComplete)

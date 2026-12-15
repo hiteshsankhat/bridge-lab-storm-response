@@ -10,13 +10,17 @@ public sealed record ClinicAttemptMetadata(
     int MissionVersion, int RulesVersion, uint Seed,
     string? PackId = null, int? PackVersion = null, string? MissionId = null)
 {
-    public const int CurrentRulesVersion = 1;
+    public const int LegacyRulesVersion = 1;
+    public const int CurrentRulesVersion = 2;
 
-    public static ClinicAttemptMetadata Start(string attemptId, ClinicBoardDefinition board)
+    public static bool SupportsRules(int version) => version is LegacyRulesVersion or CurrentRulesVersion;
+
+    public static ClinicAttemptMetadata Start(
+        string attemptId, ClinicBoardDefinition board, int rulesVersion = CurrentRulesVersion)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(attemptId));
         var seed = BinaryPrimitives.ReadUInt32LittleEndian(hash);
-        return new ClinicAttemptMetadata(board.MissionVersion, CurrentRulesVersion, seed,
+        return new ClinicAttemptMetadata(board.MissionVersion, rulesVersion, seed,
             board.PackReference.PackId, board.PackReference.PackVersion, board.PackReference.MissionId);
     }
 }
@@ -44,7 +48,8 @@ public sealed record ClinicChallengeSnapshot(
     string? PendingPracticeId = null,
     bool PracticeOffered = false,
     bool? CurrentHintVisible = null,
-    ClinicAnswerSubmission[]? Submissions = null)
+    ClinicAnswerSubmission[]? Submissions = null,
+    long StartedAtCommand = 0)
 {
     [JsonIgnore]
     public bool HintIsVisible => CurrentHintVisible ?? UsedHint;
@@ -83,4 +88,5 @@ public sealed record ClinicMissionSnapshot(
     ClinicChallengeSnapshot? ActiveChallenge = null,
     ClinicAttemptMetadata? Metadata = null,
     ClosedClinicJob[]? ClosedJobs = null,
-    int RequiredCrates = 2);
+    int RequiredCrates = 2,
+    long CommandSequence = 0);

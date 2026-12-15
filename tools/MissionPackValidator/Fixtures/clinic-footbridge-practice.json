@@ -3,6 +3,8 @@
   "mission_id": "clinic-crossing",
   "steps": [
     { "action": "start_repair", "job_id": "repair-footbridge" },
+    { "action": "cancel_repair" },
+    { "action": "start_repair", "job_id": "repair-footbridge" },
     { "action": "submit_answer", "choice_id": "six-eighths" },
     { "action": "submit_answer", "choice_id": "six-eighths" },
     { "action": "round_trip_save" },

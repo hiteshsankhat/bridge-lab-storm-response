@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 
 public sealed record MissionScenario(
     string Id, string MissionId, MissionScenarioStep[] Steps, MissionScenarioResult Expected);
@@ -28,14 +27,33 @@ public static class MissionScenarioRunner
 {
     public static ClinicMissionState Run(ClinicBoardDefinition board, MissionScenario scenario)
     {
+        var databasePath = Path.Combine(Path.GetTempPath(), $"clinic-validator-{Guid.NewGuid():N}.db");
+        try
+        {
+            return Run(board, scenario, new ClinicSaveStore(databasePath));
+        }
+        finally
+        {
+            File.Delete(databasePath);
+        }
+    }
+
+    private static ClinicMissionState Run(ClinicBoardDefinition board, MissionScenario scenario, ClinicSaveStore store)
+    {
         MissionPackValidator.RequireId(scenario.Id, "scenario ID");
         if (scenario.MissionId != board.PackReference.MissionId)
         {
             throw new InvalidDataException($"Scenario '{scenario.Id}' does not belong to this mission.");
         }
 
-        var state = new ClinicMissionState(board);
-        ClinicChallengeSnapshot? activeJob = null;
+        var checkpoint = ClinicCommandRunner.CreateCheckpoint(board, scenario.Id, saved: null);
+        if (!store.InitializeAttempt(checkpoint, previousSave: null))
+        {
+            throw new InvalidDataException($"Scenario '{scenario.Id}' could not start a recorded attempt.");
+        }
+
+        var state = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
+        var activeJob = checkpoint.Snapshot.ActiveChallenge;
         string? jobRunId = null;
         for (int index = 0; index < scenario.Steps.Length; index++)
         {
@@ -51,50 +69,35 @@ public static class MissionScenarioRunner
                 {
                     var route = board.Routes.SingleOrDefault(route => route.JobId == step.JobId)
                         ?? throw StepError(index, $"unknown repair job '{step.JobId}'.");
-                    activeJob = state.TryStartRepairJob(route.Id, activeJob,
-                        $"{scenario.Id}-{index + 1}", out var rejection)
-                        ?? throw StepError(index, rejection ?? "could not start repair.");
-                    jobRunId = activeJob.JobRunId;
+                    Apply(index, new(ClinicCommandKind.StartRepair, Crossing: route.Id));
+                    jobRunId = activeJob?.JobRunId;
                     break;
                 }
                 case "submit_answer":
                 {
                     var job = activeJob ?? throw StepError(index, "there is no active question.");
-                    ClinicChallengeSnapshot? next;
                     if (step is { ChoiceId: { } choiceId, Numerator: null, Denominator: null })
                     {
-                        var answer = state.GetChallenge(job).Answer;
-                        var choice = Array.FindIndex(answer.Options, option => option.Id == choiceId);
-                        next = state.SubmitAnswer(job, choice);
+                        Apply(index, new(ClinicCommandKind.SubmitChoice, JobRunId: job.JobRunId, OptionId: choiceId));
                     }
                     else if (step is { ChoiceId: null, Numerator: int numerator, Denominator: int denominator })
                     {
-                        next = state.SubmitExactAnswer(job, numerator, denominator);
+                        Apply(index, new(ClinicCommandKind.SubmitExact, JobRunId: job.JobRunId,
+                            Numerator: numerator, Denominator: denominator));
                     }
                     else
                     {
                         throw StepError(index, "supply one choice ID or a numerator and denominator.");
                     }
 
-                    if (step.ExpectRejected)
-                    {
-                        if (next is not null)
-                        {
-                            throw StepError(index, "expected the answer input to be rejected.");
-                        }
-                    }
-                    else
-                    {
-                        activeJob = next ?? throw StepError(index, "invalid answer input for the active question.");
-                    }
                     break;
                 }
                 case "accept_practice":
                 case "decline_practice":
                 {
                     var job = activeJob ?? throw StepError(index, "there is no active question.");
-                    activeJob = state.DecidePractice(job, step.Action == "accept_practice")
-                        ?? throw StepError(index, "there is no practice offer to act on.");
+                    Apply(index, new(ClinicCommandKind.DecidePractice, JobRunId: job.JobRunId,
+                        AcceptPractice: step.Action == "accept_practice"));
                     break;
                 }
                 case "assert_question":
@@ -122,7 +125,9 @@ public static class MissionScenarioRunner
 
                     foreach (var fraction in fractions)
                     {
-                        var next = state.SubmitExactAnswer(job, fraction.Numerator, fraction.Denominator);
+                        var command = new ClinicCommand(ClinicCommandKind.SubmitExact, JobRunId: job.JobRunId,
+                            Numerator: fraction.Numerator, Denominator: fraction.Denominator);
+                        var next = ClinicCommandRunner.TryApply(board, checkpoint, command, out _)?.Attempt.Snapshot.ActiveChallenge;
                         if (next is not { IsSolved: true } || next.JobRunId != job.JobRunId || next.Outcome != "Supported")
                         {
                             throw StepError(index, $"{fraction.Numerator}/{fraction.Denominator} did not solve the retry.");
@@ -132,56 +137,35 @@ public static class MissionScenarioRunner
                 }
                 case "round_trip_save":
                 {
-                    var json = JsonSerializer.Serialize(state.CreateSnapshot() with { ActiveChallenge = activeJob });
-                    var snapshot = JsonSerializer.Deserialize<ClinicMissionSnapshot>(json)
-                        ?? throw StepError(index, "the save did not deserialize.");
-                    state = ClinicMissionState.FromSnapshot(board, snapshot);
-                    activeJob = snapshot.ActiveChallenge;
+                    var saved = store.LoadLatestInProgress() ?? throw StepError(index, "the save was not found.");
+                    if (!ClinicCommandRunner.Matches(checkpoint, saved))
+                    {
+                        throw StepError(index, "the save differs from the current checkpoint.");
+                    }
+                    checkpoint = ClinicCommandRunner.CreateCheckpoint(board, saved.AttemptId, saved);
+                    state = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
+                    activeJob = checkpoint.Snapshot.ActiveChallenge;
                     break;
                 }
                 case "request_hint":
                 {
                     var job = activeJob ?? throw StepError(index, "there is no active question.");
-                    activeJob = state.RequestHint(job)
-                        ?? throw StepError(index, "the active question cannot take a hint.");
+                    Apply(index, new(ClinicCommandKind.RequestHint, JobRunId: job.JobRunId));
                     break;
                 }
+                case "cancel_repair":
                 case "confirm_repair":
                 {
                     var job = activeJob ?? throw StepError(index, "there is no active job.");
-                    var committed = state.TryCommitRepair(job);
-                    if (step.ExpectRejected)
-                    {
-                        if (committed)
-                        {
-                            throw StepError(index, "the repair committed before the job question was solved.");
-                        }
-                        break;
-                    }
-
-                    if (!committed)
-                    {
-                        throw StepError(index, state.GetRepairRejection(job.Crossing) ??
-                            "solve the active question before confirming the repair.");
-                    }
-                    activeJob = null;
+                    var kind = step.Action == "confirm_repair" ? ClinicCommandKind.ConfirmRepair : ClinicCommandKind.CancelRepair;
+                    Apply(index, new(kind, JobRunId: job.JobRunId));
                     break;
                 }
                 case "deliver":
                 {
-                    if (activeJob is not null)
-                    {
-                        throw StepError(index, "close the repair question before delivering.");
-                    }
-
                     var route = board.Routes.SingleOrDefault(route => route.ContentId == step.RouteId)
                         ?? throw StepError(index, $"unknown delivery route '{step.RouteId}'.");
-                    int crates = step.Crates ?? 0;
-                    if (!state.TryDeliver(route.Id, crates))
-                    {
-                        throw StepError(index, state.GetDeliveryRejection(route.Id, crates) ??
-                            "delivery failed.");
-                    }
+                    Apply(index, new(ClinicCommandKind.Deliver, Crossing: route.Id, Crates: step.Crates));
                     break;
                 }
                 default:
@@ -216,7 +200,34 @@ public static class MissionScenarioRunner
                 "These do not match the expected result.");
         }
 
+        ClinicReplayVerifier.Verify(board, checkpoint.AttemptId, store.LoadReplay(checkpoint.AttemptId));
         return state;
+
+        void Apply(int index, ClinicCommand command)
+        {
+            var result = ClinicCommandRunner.TryApply(board, checkpoint, command, out var rejection);
+            if (scenario.Steps[index].ExpectRejected)
+            {
+                if (result is not null)
+                {
+                    throw StepError(index, $"expected {command.Kind} to be rejected.");
+                }
+                return;
+            }
+
+            if (result is null)
+            {
+                throw StepError(index, rejection ?? $"{command.Kind} was rejected.");
+            }
+            if (!store.AppendCommand(checkpoint, command, result))
+            {
+                throw StepError(index, "the checkpoint changed while recording the command.");
+            }
+
+            checkpoint = result.Attempt;
+            state = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
+            activeJob = checkpoint.Snapshot.ActiveChallenge;
+        }
 
         InvalidDataException StepError(int index, string message) =>
             new($"Scenario '{scenario.Id}', step {index + 1}: {message}");
