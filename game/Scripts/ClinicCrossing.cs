@@ -83,6 +83,7 @@ public partial class ClinicCrossing : Control
 		var repairOutcome = saved?.RepairOutcome ?? "";
 		deliverButton.Hide();
 		var questionSolved = false;
+		var submittedChoices = Array.Empty<int>();
 		confirmRepair.Hide();
 		panel.Hide();
 		footbridge.FocusNeighborBottom = footbridge.GetPathTo(cart);
@@ -97,12 +98,18 @@ public partial class ClinicCrossing : Control
 			clinicLabel.Text = $"Clinic {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}";
 		}
 
-		bool TrySaveProgress(ClinicMissionState nextMission, string outcome)
+		bool TrySaveProgress(
+			ClinicMissionState nextMission,
+			string outcome,
+			ClinicChallengeSnapshot? activeChallenge = null)
 		{
 			try
 			{
-				saveStore.Save(new SavedClinicAttempt(
-					attemptId, nextMission.CreateSnapshot(), outcome));
+				var snapshot = nextMission.CreateSnapshot() with
+				{
+					ActiveChallenge = activeChallenge
+				};
+				saveStore.Save(new SavedClinicAttempt(attemptId, snapshot, outcome));
 			}
 			catch (SqliteException error)
 			{
@@ -157,7 +164,17 @@ public partial class ClinicCrossing : Control
 
 		void CheckAnswer(int choice)
 		{
-			if (choice != selectedQuestion.CorrectChoice)
+			bool isCorrect = choice == selectedQuestion.CorrectChoice;
+			int[] nextChoices = [.. submittedChoices, choice];
+			var challenge = new ClinicChallengeSnapshot(
+				selectedQuestion.Crossing, nextChoices, usedHint, IsSolved: isCorrect);
+			if (!TrySaveProgress(mission, repairOutcome, challenge))
+			{
+				return;
+			}
+
+			submittedChoices = nextChoices;
+			if (!isCorrect)
 			{
 				feedback.Text = selectedQuestion.RetryFeedback;
 				hadWrongAnswer = true;
@@ -181,6 +198,14 @@ public partial class ClinicCrossing : Control
 
 		startRepair.Pressed += () =>
 		{
+			var challenge = new ClinicChallengeSnapshot(
+				selectedQuestion.Crossing, [], UsedHint: false, IsSolved: false);
+			if (!TrySaveProgress(mission, repairOutcome, challenge))
+			{
+				return;
+			}
+
+			submittedChoices = challenge.SubmittedChoices;
 			hadWrongAnswer = false;
 			usedHint = false;
 			hintPanel.Hide();
@@ -226,11 +251,25 @@ public partial class ClinicCrossing : Control
 
 		hintButton.Pressed += () =>
 		{
+			var challenge = new ClinicChallengeSnapshot(
+				selectedQuestion.Crossing, submittedChoices,
+				UsedHint: true, IsSolved: questionSolved);
+			if (!TrySaveProgress(mission, repairOutcome, challenge))
+			{
+				return;
+			}
+
 			usedHint = true;
 			hintPanel.Show();
 		};
 
-		back.Pressed += CloseChallenge;
+		back.Pressed += () =>
+		{
+			if (TrySaveProgress(mission, repairOutcome))
+			{
+				CloseChallenge();
+			}
+		};
 
 		back.Shortcut = new Shortcut
 		{
