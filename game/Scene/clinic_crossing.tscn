@@ -152,10 +152,15 @@ layout_mode = 2
 
 [node name="DebriefTitle" type="Label" parent="Page/DebriefPanel" unique_id=1146960844]
 layout_mode = 2
-text = "Clinic resuplied"
+text = "Clinic resupplied"
 
 [node name="DebriefSummary" type="Label" parent="Page/DebriefPanel" unique_id=1918568643]
 layout_mode = 2
+
+[node name="DebriefJobs" type="RichTextLabel" parent="Page/DebriefPanel"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+focus_mode = 2
 
 [node name="ReplayButton" type="Button" parent="Page/DebriefPanel" unique_id=884179607]
 layout_mode = 2

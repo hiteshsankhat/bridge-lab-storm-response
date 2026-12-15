@@ -40,6 +40,7 @@ public partial class ClinicCrossing : Control
 		var actionStatus = content.GetNode<Label>("ActionStatus");
 		var debrief = GetNode<VBoxContainer>("Page/DebriefPanel");
 		var debriefSummary = debrief.GetNode<Label>("DebriefSummary");
+		var debriefJobs = debrief.GetNode<RichTextLabel>("DebriefJobs");
 		var replayButton = debrief.GetNode<Button>("ReplayButton");
 		debrief.Hide();
 		var answers = new[]
@@ -152,6 +153,25 @@ public partial class ClinicCrossing : Control
 			ClosedClinicJob[] history = [.. closedJobs, new(job, repairCommitted)];
 			var outcome = repairCommitted ? job.Outcome : repairOutcome;
 			return TrySaveProgress(nextMission, outcome, history: history);
+		}
+
+		string FormatDebriefJobs()
+		{
+			if (closedJobs.Length == 0)
+			{
+				return string.IsNullOrEmpty(repairOutcome)
+					? "No repair question results recorded."
+					: $"Repair question · {repairOutcome}";
+			}
+
+			var rows = Array.ConvertAll(closedJobs, entry =>
+			{
+				var crossing = ClinicMissionState.GetCrossing(entry.Job.Crossing).Name;
+				var result = entry.RepairCommitted ? "Repair committed" : "Repair cancelled";
+				return $"{crossing} · {entry.Job.Outcome} · {result}";
+			});
+
+			return "Repair questions\n" + string.Join("\n", rows);
 		}
 
 		int GetDeliveryAmount()
@@ -409,8 +429,8 @@ public partial class ClinicCrossing : Control
 					$"Crates delivered  {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}\n" +
 					$"Crossing repaired  {ClinicMissionState.GetCrossing(selectedQuestion.Crossing).Name}\n" +
 					$"Delivery trips  {mission.DeliveryTrips}\n" +
-					$"Timber left  {FormatTimber(mission.Timber)}\n" +
-					$"Repair question  {repairOutcome}";
+					$"Timber left  {FormatTimber(mission.Timber)}";
+				debriefJobs.Text = FormatDebriefJobs();
 
 				boardScroll.Hide();
 				debrief.Show();
