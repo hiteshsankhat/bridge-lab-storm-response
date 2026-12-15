@@ -11,8 +11,8 @@ config_version=5
 [application]
 
 config/name="Bridge Lab Storm Response"
-run/main_scene="uid://deswbhyeg2x6o"
-config/features=PackedStringArray("4.8", "GL Compatibility")
+run/main_scene="uid://dwivvy6ihfhth"
+config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [display]

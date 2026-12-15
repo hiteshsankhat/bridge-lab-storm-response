@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://dwivvy6ihfhth"]
+
+[ext_resource type="Script" uid="uid://dqircbbbcd5vt" path="res://Scripts/Briefing.cs" id="1_8047j"]
+
+[node name="Briefing" type="Control" unique_id=2122674798]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_8047j")
+
+[node name="Page" type="MarginContainer" parent="." unique_id=802895644]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Page" unique_id=979349230]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Page/Content" unique_id=1003979575]
+layout_mode = 2
+text = "Clinic Crossing"
+
+[node name="Objective" type="Label" parent="Page/Content" unique_id=1543091658]
+layout_mode = 2
+text = "Repair a crossing and deliver 2 crates to the clinic"
+
+[node name="FootRoute" type="Label" parent="Page/Content" unique_id=1118257422]
+layout_mode = 2
+text = "Footbridge · 1½ m of timber · 1 crate per trip"
+
+[node name="CartRoute" type="Label" parent="Page/Content" unique_id=1175066016]
+layout_mode = 2
+text = "Cart crossing · 2 m of timber · 2 crates per trip"
+
+[node name="StartButton" type="Button" parent="Page/Content" unique_id=2102147447]
+layout_mode = 2
+text = "Start mission"
