@@ -22,7 +22,7 @@ public sealed class ClinicMissionState
 
     public int GetDeliveryAmount(CrossingId crossing)
     {
-        if(!IsOpen(crossing))
+        if (!IsOpen(crossing))
         {
             return 0;
         }
@@ -71,5 +71,36 @@ public sealed class ClinicMissionState
         TimberQuarters -= GetCrossing(crossing).CostInQuarters;
         _openCrossings.Add(crossing);
         return true;
+    }
+
+    public ClinicMissionSnapshot CreateSnapshot() => new(
+        TimberQuarters,
+        DepotCrates,
+        ClinicCrates,
+        DeliveryTrips,
+        IsOpen(CrossingId.Footbridge),
+        IsOpen(CrossingId.CartCrossing));
+
+    public static ClinicMissionState FromSnapshot(ClinicMissionSnapshot snapshot)
+    {
+        var mission = new ClinicMissionState
+        {
+            TimberQuarters = snapshot.TimberQuarters,
+            DepotCrates = snapshot.DepotCrates,
+            ClinicCrates = snapshot.ClinicCrates,
+            DeliveryTrips = snapshot.DeliveryTrips
+        };
+
+        if (snapshot.FootbridgeOpen)
+        {
+            mission._openCrossings.Add(CrossingId.Footbridge);
+        }
+
+        if (snapshot.CartCrossingOpen)
+        {
+            mission._openCrossings.Add(CrossingId.CartCrossing);
+        }
+
+        return mission;
     }
 }
