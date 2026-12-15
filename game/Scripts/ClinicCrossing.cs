@@ -4,17 +4,12 @@ using System;
 public partial class ClinicCrossing : Control
 {
 	private sealed record RepairQuestion(
-		string CrossingName,
-		int CostInQuarters,
-		int Capacity,
-		string Prompt,
-		string[] Choices,
-		int CorrectChoice,
-		string RetryFeedback,
-		string SuccessFeedback)
-	{
-		public bool IsOpen { get; set; }
-	}
+	CrossingId Crossing,
+	string Prompt,
+	string[] Choices,
+	int CorrectChoice,
+	string RetryFeedback,
+	string SuccessFeedback);
 
 	public override void _Ready()
 	{
@@ -50,9 +45,7 @@ public partial class ClinicCrossing : Control
 		};
 
 		var footbridgeQuestion = new RepairQuestion(
-			"Footbridge",
-			6,
-			1,
+			CrossingId.Footbridge,
 			"Two planks each measure ¾ m. How long are they together?",
 			new[] { "6/4 m", "6/8 m", "3/4 m" },
 			0,
@@ -60,9 +53,7 @@ public partial class ClinicCrossing : Control
 			"Correct. Six quarters equal 1½ m.");
 
 		var cartQuestion = new RepairQuestion(
-			"Cart crossing",
-			8,
-			2,
+			CrossingId.CartCrossing,
 			"Which fraction is equivalent to 2 m?",
 			new[] { "6/4 m", "8/4 m", "2/4 m" },
 			1,
@@ -70,10 +61,10 @@ public partial class ClinicCrossing : Control
 			"Correct. Eight quarters equal 2 m.");
 
 		var selectedQuestion = footbridgeQuestion;
-		missionMap.UpdateCrossingMarkers(
-			footbridgeQuestion.IsOpen, cartQuestion.IsOpen);
-		var timberQuarters = 8;
 		var mission = new ClinicMissionState();
+		missionMap.UpdateCrossingMarkers(
+			mission.IsOpen(CrossingId.Footbridge),
+			mission.IsOpen(CrossingId.CartCrossing));
 		var hadWrongAnswer = false;
 		var repairOutcome = "";
 		deliverButton.Hide();
@@ -89,26 +80,28 @@ public partial class ClinicCrossing : Control
 		{
 			return panel.Visible
 				? 0
-				: mission.GetDeliveryAmount(selectedQuestion.IsOpen, selectedQuestion.Capacity);
+				: mission.GetDeliveryAmount(selectedQuestion.Crossing);
 		}
 
 		void RefreshCrossing()
 		{
-			var status = selectedQuestion.IsOpen ? "Open" : "Blocked";
-			var cargo = selectedQuestion.Capacity == 1 ? "crate" : "crates";
-			var cost = FormatTimber(selectedQuestion.CostInQuarters);
+			var id = selectedQuestion.Crossing;
+			var crossing = ClinicMissionState.GetCrossing(id);
+			var isOpen = mission.IsOpen(id);
+			var status = isOpen ? "Open" : "Blocked";
+			var cargo = crossing.Capacity == 1 ? "crate" : "crates";
 
-			details.Text = $"{selectedQuestion.CrossingName} · {status}\n" +
-						   $"Repair cost  {cost}\n" +
-						   $"Capacity  {selectedQuestion.Capacity} {cargo} per trip";
+			details.Text = $"{crossing.Name} · {status}\n" +
+						$"Repair cost  {FormatTimber(crossing.CostInQuarters)}\n" +
+						$"Capacity  {crossing.Capacity} {cargo} per trip";
 
-			var canAffordRepair = timberQuarters >= selectedQuestion.CostInQuarters;
-			if (!selectedQuestion.IsOpen && !canAffordRepair)
+			var canRepair = mission.CanRepair(id);
+			if (!isOpen && !canRepair)
 			{
 				details.Text += "\nNot enough timber to repair.";
 			}
 
-			startRepair.Disabled = selectedQuestion.IsOpen || !canAffordRepair;
+			startRepair.Disabled = !canRepair;
 			var deliveryAmount = GetDeliveryAmount();
 			deliverButton.Visible = deliveryAmount > 0;
 			deliverButton.Text = deliveryAmount == 1
@@ -206,26 +199,22 @@ public partial class ClinicCrossing : Control
 
 		confirmRepair.Pressed += () =>
 		{
-			if (!questionSolved || selectedQuestion.IsOpen ||
-				timberQuarters < selectedQuestion.CostInQuarters)
+			if (!questionSolved || !mission.TryRepair(selectedQuestion.Crossing))
 			{
 				return;
 			}
-
-			timberQuarters -= selectedQuestion.CostInQuarters;
-			selectedQuestion.IsOpen = true;
 			missionMap.UpdateCrossingMarkers(
-				footbridgeQuestion.IsOpen, cartQuestion.IsOpen);
+				mission.IsOpen(CrossingId.Footbridge),
+				mission.IsOpen(CrossingId.CartCrossing));
 			repairOutcome = hadWrongAnswer || usedHint ? "Supported" : "Independent";
-			timberLabel.Text = $"Timber {FormatTimber(timberQuarters)}";
+			timberLabel.Text = $"Timber {FormatTimber(mission.TimberQuarters)}";
 
 			CloseChallenge();
 		};
 
 		deliverButton.Pressed += () =>
 		{
-			if (panel.Visible ||
-				!mission.TryDeliver(selectedQuestion.IsOpen, selectedQuestion.Capacity))
+			if (panel.Visible || !mission.TryDeliver(selectedQuestion.Crossing))
 			{
 				return;
 			}
@@ -238,9 +227,9 @@ public partial class ClinicCrossing : Control
 			{
 				debriefSummary.Text =
 					$"Crates delivered  {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}\n" +
-					$"Crossing repaired  {selectedQuestion.CrossingName}\n" +
+					$"Crossing repaired  {ClinicMissionState.GetCrossing(selectedQuestion.Crossing).Name}\n" +
 					$"Delivery trips  {mission.DeliveryTrips}\n" +
-					$"Timber left  {FormatTimber(timberQuarters)}\n" +
+					$"Timber left  {FormatTimber(mission.TimberQuarters)}\n" +
 					$"Repair question  {repairOutcome}";
 
 				content.Hide();
