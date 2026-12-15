@@ -1,0 +1,10 @@
+# macOS metadata
+.DS_Store
+
+# .NET build outputs and local IDE settings
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo

@@ -1,0 +1,112 @@
+[gd_scene format=3 uid="uid://deswbhyeg2x6o"]
+
+[ext_resource type="Script" uid="uid://cew602nstwker" path="res://Scripts/ClinicCrossing.cs" id="1_1dvt2"]
+
+[node name="ClinicCrossing" type="Control" unique_id=807604289]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_1dvt2")
+
+[node name="Page" type="MarginContainer" parent="." unique_id=1554699440]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Content" type="VBoxContainer" parent="Page" unique_id=884232059]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Page/Content" unique_id=1117370405]
+layout_mode = 2
+text = "Clinic Crossing"
+
+[node name="Goal" type="Label" parent="Page/Content" unique_id=1952391691]
+layout_mode = 2
+text = "Deliver 2 crates to the clinic"
+
+[node name="StockStrip" type="HBoxContainer" parent="Page/Content" unique_id=772082127]
+layout_mode = 2
+
+[node name="Timber" type="Label" parent="Page/Content/StockStrip" unique_id=1417509619]
+layout_mode = 2
+text = "Timber 2 m"
+
+[node name="Depot" type="Label" parent="Page/Content/StockStrip" unique_id=1586436891]
+layout_mode = 2
+text = "Depot 2 crates"
+
+[node name="Clinic" type="Label" parent="Page/Content/StockStrip" unique_id=786118567]
+layout_mode = 2
+text = "Clinic 0 / 2"
+
+[node name="Routes" type="HBoxContainer" parent="Page/Content" unique_id=634028836]
+layout_mode = 2
+
+[node name="RouteButtons" type="VBoxContainer" parent="Page/Content/Routes" unique_id=2138567674]
+layout_mode = 2
+
+[node name="FootbridgeButton" type="Button" parent="Page/Content/Routes/RouteButtons" unique_id=814360815]
+layout_mode = 2
+text = "Footbridge"
+
+[node name="CartButton" type="Button" parent="Page/Content/Routes/RouteButtons" unique_id=1583623598]
+layout_mode = 2
+text = "Cart crossing"
+
+[node name="RouteDetails" type="Label" parent="Page/Content/Routes" unique_id=2005839352]
+layout_mode = 2
+text = "1. Select a crossing to inspect it."
+
+[node name="StartRepairButton" type="Button" parent="Page/Content" unique_id=1276040434]
+layout_mode = 2
+text = "Start Repair"
+
+[node name="DeliverButton" type="Button" parent="Page/Content" unique_id=1571459857]
+layout_mode = 2
+text = "Deliver supplies"
+
+[node name="ChallengePanel" type="VBoxContainer" parent="Page/Content" unique_id=1630312647]
+layout_mode = 2
+
+[node name="Question" type="Label" parent="Page/Content/ChallengePanel" unique_id=2116937532]
+layout_mode = 2
+
+[node name="AnswerOne" type="Button" parent="Page/Content/ChallengePanel" unique_id=1938726322]
+layout_mode = 2
+
+[node name="AnswerTwo" type="Button" parent="Page/Content/ChallengePanel" unique_id=2031987080]
+layout_mode = 2
+
+[node name="AnswerThree" type="Button" parent="Page/Content/ChallengePanel" unique_id=616468334]
+layout_mode = 2
+
+[node name="Feedback" type="Label" parent="Page/Content/ChallengePanel" unique_id=801049174]
+layout_mode = 2
+
+[node name="ConfirmRepairButton" type="Button" parent="Page/Content/ChallengePanel" unique_id=1262210897]
+layout_mode = 2
+text = "Confirm repair"
+
+[node name="BackButton" type="Button" parent="Page/Content/ChallengePanel" unique_id=247050943]
+layout_mode = 2
+text = "Back to board"
+
+[node name="DebriefPanel" type="VBoxContainer" parent="Page" unique_id=76848446]
+layout_mode = 2
+
+[node name="DebriefTitle" type="Label" parent="Page/DebriefPanel" unique_id=1146960844]
+layout_mode = 2
+text = "Clinic resuplied"
+
+[node name="DebriefSummary" type="Label" parent="Page/DebriefPanel" unique_id=1918568643]
+layout_mode = 2
+
+[node name="ReplayButton" type="Button" parent="Page/DebriefPanel" unique_id=884179607]
+layout_mode = 2
+text = "Replay mission"
