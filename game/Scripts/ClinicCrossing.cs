@@ -72,6 +72,8 @@ public partial class ClinicCrossing : Control
 			? new ClinicMissionState()
 			: ClinicMissionState.FromSnapshot(saved.Snapshot);
 		var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
+		var attemptMetadata = saved?.Snapshot.Metadata
+			?? ClinicAttemptMetadata.ForVersionOne(attemptId);
 
 		var selectedQuestion = mission.IsOpen(CrossingId.CartCrossing)
 			? cartQuestion
@@ -108,7 +110,8 @@ public partial class ClinicCrossing : Control
 			{
 				var snapshot = nextMission.CreateSnapshot() with
 				{
-					ActiveChallenge = activeChallenge
+					ActiveChallenge = activeChallenge,
+					Metadata = attemptMetadata
 				};
 				saveStore.Save(new SavedClinicAttempt(attemptId, snapshot, outcome));
 			}
