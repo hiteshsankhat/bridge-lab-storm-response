@@ -18,7 +18,8 @@ public sealed class ClinicMissionState
 
     private readonly HashSet<CrossingId> _openCrossings = new();
 
-    public int TimberQuarters { get; private set; } = 8;
+    public TimberLength Timber { get; private set; } = new(8);
+    public int TimberQuarters => Timber.Quarters;
 
     public bool CanCarryCargo(
         CrossingId crossing, ClinicSiteId from, ClinicSiteId to, int crates)
@@ -80,7 +81,7 @@ public sealed class ClinicMissionState
     public bool IsOpen(CrossingId crossing) => _openCrossings.Contains(crossing);
 
     public bool CanRepair(CrossingId crossing) =>
-        !IsOpen(crossing) && TimberQuarters >= GetCrossing(crossing).CostInQuarters;
+        !IsOpen(crossing) && TimberQuarters >= GetCrossing(crossing).RepairCost.Quarters;
 
     public bool TryRepair(CrossingId crossing)
     {
@@ -89,7 +90,7 @@ public sealed class ClinicMissionState
             return false;
         }
 
-        TimberQuarters -= GetCrossing(crossing).CostInQuarters;
+        Timber = new TimberLength(TimberQuarters - GetCrossing(crossing).RepairCost.Quarters);
         _openCrossings.Add(crossing);
         return true;
     }
@@ -106,7 +107,7 @@ public sealed class ClinicMissionState
     {
         var mission = new ClinicMissionState
         {
-            TimberQuarters = snapshot.TimberQuarters,
+            Timber = new TimberLength(snapshot.TimberQuarters),
             DepotCrates = snapshot.DepotCrates,
             ClinicCrates = snapshot.ClinicCrates,
             DeliveryTrips = snapshot.DeliveryTrips

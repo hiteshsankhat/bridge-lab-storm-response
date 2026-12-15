@@ -96,7 +96,7 @@ public partial class ClinicCrossing : Control
 
 		void RefreshStock()
 		{
-			timberLabel.Text = $"Timber {FormatTimber(mission.TimberQuarters)}";
+			timberLabel.Text = $"Timber {FormatTimber(mission.Timber)}";
 			var depotUnit = mission.DepotCrates == 1 ? "crate" : "crates";
 			depotLabel.Text = $"Depot {mission.DepotCrates} {depotUnit}";
 			clinicLabel.Text = $"Clinic {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}";
@@ -144,7 +144,7 @@ public partial class ClinicCrossing : Control
 			var cargo = crossing.Capacity == 1 ? "crate" : "crates";
 
 			details.Text = $"{crossing.Name} · {status}\n" +
-						$"Repair cost  {FormatTimber(crossing.CostInQuarters)}\n" +
+						$"Repair cost  {FormatTimber(crossing.RepairCost)}\n" +
 						$"Capacity  {crossing.Capacity} {cargo} per trip";
 
 			var canRepair = mission.CanRepair(id);
@@ -346,7 +346,7 @@ public partial class ClinicCrossing : Control
 					$"Crates delivered  {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}\n" +
 					$"Crossing repaired  {ClinicMissionState.GetCrossing(selectedQuestion.Crossing).Name}\n" +
 					$"Delivery trips  {mission.DeliveryTrips}\n" +
-					$"Timber left  {FormatTimber(mission.TimberQuarters)}\n" +
+					$"Timber left  {FormatTimber(mission.Timber)}\n" +
 					$"Repair question  {repairOutcome}";
 
 				boardScroll.Hide();
@@ -383,13 +383,13 @@ public partial class ClinicCrossing : Control
 		Callable.From(() => initialFocus.GrabFocus()).CallDeferred();
 	}
 
-	private static string FormatTimber(int quarters)
+	private static string FormatTimber(TimberLength length)
 	{
-		return quarters switch
+		return length.Quarters switch
 		{
-			2 => "½ m",
-			6 => "1½ m",
-			_ => $"{quarters / 4m:0.##} m"
+			2 => $"½ {length.Unit}",
+			6 => $"1½ {length.Unit}",
+			_ => $"{(decimal)length.Numerator / length.Denominator:0.##} {length.Unit}"
 		};
 	}
 }

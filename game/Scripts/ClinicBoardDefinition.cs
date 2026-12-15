@@ -17,7 +17,7 @@ public sealed record ClinicRouteDefinition(
     string Name,
     ClinicSiteId From,
     ClinicSiteId To,
-    int CostInQuarters,
+    TimberLength RepairCost,
     int Capacity,
     ClinicCell CrossingCell,
     char Marker,
@@ -37,14 +37,14 @@ public static class ClinicBoardDefinition
 
     private static readonly ClinicRouteDefinition Footbridge = new(
         CrossingId.Footbridge, "Footbridge", Depot.Id, Clinic.Id,
-        6, 1, new(3, 2), 'F',
+        new TimberLength(6), 1, new(3, 2), 'F',
         Array.AsReadOnly<ClinicCell>(
             [new(0, 2), new(1, 2), new(2, 2), new(3, 2),
              new(4, 2), new(5, 2), new(6, 2)]));
 
     private static readonly ClinicRouteDefinition CartCrossing = new(
         CrossingId.CartCrossing, "Cart crossing", Depot.Id, Clinic.Id,
-        8, 2, new(3, 4), 'K',
+        new TimberLength(8), 2, new(3, 4), 'K',
         Array.AsReadOnly<ClinicCell>(
             [new(0, 2), new(0, 3), new(0, 4), new(1, 4),
              new(2, 4), new(3, 4), new(4, 4), new(5, 4),
