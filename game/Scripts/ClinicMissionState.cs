@@ -10,17 +10,34 @@ public enum CrossingId
 
 public sealed class ClinicMissionState
 {
-    public const int RequiredCrates = 2;
-
-    public int DepotCrates { get; private set; } = RequiredCrates;
+    public ClinicBoardDefinition Board { get; }
+    public int RequiredCrates => Board.RequiredCrates;
+    public int DepotCrates { get; private set; }
     public int ClinicCrates { get; private set; }
     public int DeliveryTrips { get; private set; }
-    public bool IsComplete => ClinicCrates == RequiredCrates;
+    public bool IsComplete => ClinicCrates >= RequiredCrates;
 
     private readonly HashSet<CrossingId> _openCrossings = new();
 
-    public TimberLength Timber { get; private set; } = new(8);
+    public TimberLength Timber { get; private set; }
     public int TimberQuarters => Timber.Quarters;
+
+    public ClinicMissionState(ClinicBoardDefinition board)
+    {
+        Board = board;
+        Timber = board.StartingTimber;
+        DepotCrates = board.StartingDepotCrates;
+        ClinicCrates = board.StartingClinicCrates;
+        foreach (var route in board.Routes)
+        {
+            if (route.InitiallyOpen)
+            {
+                _openCrossings.Add(route.Id);
+            }
+        }
+    }
+
+    public bool IsObjectiveMet(string objectiveId) => ClinicCrates >= Board.GetObjectiveTarget(objectiveId);
 
     public bool CanCarryCargo(
         CrossingId crossing, ClinicSiteId from, ClinicSiteId to, int crates) =>
@@ -53,7 +70,7 @@ public sealed class ClinicMissionState
 
     public CrossingId? FindOpenRoute(ClinicSiteId from, ClinicSiteId to, int crates)
     {
-        foreach (var route in ClinicBoardDefinition.Routes)
+        foreach (var route in Board.Routes)
         {
             if (CanCarryCargo(route.Id, from, to, crates))
             {
@@ -72,7 +89,7 @@ public sealed class ClinicMissionState
         }
 
         var routeCapacity = GetCrossing(crossing).Capacity;
-        var remaining = RequiredCrates - ClinicCrates;
+        var remaining = Math.Max(0, RequiredCrates - ClinicCrates);
         return Math.Min(routeCapacity, Math.Min(DepotCrates, remaining));
     }
 
@@ -83,7 +100,7 @@ public sealed class ClinicMissionState
     {
         if (IsComplete)
         {
-            return "The clinic has already received both crates.";
+            return "The clinic has already received its required crates.";
         }
 
         if (DepotCrates == 0)
@@ -121,8 +138,7 @@ public sealed class ClinicMissionState
         return true;
     }
 
-    public static ClinicRouteDefinition GetCrossing(CrossingId crossing) =>
-        ClinicBoardDefinition.GetRoute(crossing);
+    public ClinicRouteDefinition GetCrossing(CrossingId crossing) => Board.GetRoute(crossing);
 
     public bool IsOpen(CrossingId crossing) => _openCrossings.Contains(crossing);
 
@@ -133,7 +149,16 @@ public sealed class ClinicMissionState
             return "This crossing is already repaired.";
         }
 
-        return TimberQuarters < GetCrossing(crossing).RepairCost.Quarters
+        var route = GetCrossing(crossing);
+        foreach (var prerequisite in route.RepairPrerequisites)
+        {
+            if (!IsOpen(prerequisite))
+            {
+                return $"Repair {GetCrossing(prerequisite).Name} first.";
+            }
+        }
+
+        return TimberQuarters < route.RepairCost.Quarters
             ? "There is not enough timber to repair this crossing."
             : null;
     }
@@ -157,8 +182,42 @@ public sealed class ClinicMissionState
         }
 
         return new ClinicChallengeSnapshot(
-            crossing, [], UsedHint: false, IsSolved: false, JobRunId: jobRunId);
+            crossing, [], UsedHint: false, IsSolved: false, JobRunId: jobRunId,
+            ChallengeId: GetCrossing(crossing).Challenge.Id);
     }
+
+    public PackChallenge GetChallenge(ClinicChallengeSnapshot job)
+    {
+        var challenge = GetCrossing(job.Crossing).Challenge;
+        if (job.ChallengeId is not null && job.ChallengeId != challenge.Id)
+        {
+            throw new System.IO.InvalidDataException("The saved question does not match this mission pack.");
+        }
+        return challenge;
+    }
+
+    public ClinicChallengeSnapshot? SubmitAnswer(ClinicChallengeSnapshot job, int choice)
+    {
+        var challenge = GetChallenge(job);
+        if (job.IsSolved || choice < 0 || choice >= challenge.Answer.Options.Length)
+        {
+            return null;
+        }
+
+        return job with
+        {
+            SubmittedChoices = [.. job.SubmittedChoices, choice],
+            IsSolved = choice == challenge.Answer.CorrectIndex
+        };
+    }
+
+    public ClinicChallengeSnapshot? RequestHint(ClinicChallengeSnapshot job) =>
+        job.IsSolved || job.UsedHint || string.IsNullOrWhiteSpace(GetChallenge(job).Hint)
+            ? null : job with { UsedHint = true };
+
+    public bool TryCommitRepair(ClinicChallengeSnapshot job) =>
+        job.IsSolved && job.SubmittedChoices.Length > 0 &&
+        job.SubmittedChoices[^1] == GetChallenge(job).Answer.CorrectIndex && TryRepair(job.Crossing);
 
     public bool TryRepair(CrossingId crossing)
     {
@@ -178,11 +237,12 @@ public sealed class ClinicMissionState
         ClinicCrates,
         DeliveryTrips,
         IsOpen(CrossingId.Footbridge),
-        IsOpen(CrossingId.CartCrossing));
+        IsOpen(CrossingId.CartCrossing),
+        RequiredCrates: RequiredCrates);
 
-    public static ClinicMissionState FromSnapshot(ClinicMissionSnapshot snapshot)
+    public static ClinicMissionState FromSnapshot(ClinicBoardDefinition board, ClinicMissionSnapshot snapshot)
     {
-        var mission = new ClinicMissionState
+        var mission = new ClinicMissionState(board)
         {
             Timber = new TimberLength(snapshot.TimberQuarters),
             DepotCrates = snapshot.DepotCrates,
@@ -190,6 +250,7 @@ public sealed class ClinicMissionState
             DeliveryTrips = snapshot.DeliveryTrips
         };
 
+        mission._openCrossings.Clear();
         if (snapshot.FootbridgeOpen)
         {
             mission._openCrossings.Add(CrossingId.Footbridge);

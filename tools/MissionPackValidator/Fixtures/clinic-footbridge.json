@@ -1,0 +1,20 @@
+{
+  "id": "clinic-footbridge",
+  "mission_id": "clinic-crossing",
+  "steps": [
+    { "action": "start_repair", "job_id": "repair-footbridge" },
+    { "action": "submit_answer", "choice_id": "six-eighths" },
+    { "action": "request_hint" },
+    { "action": "submit_answer", "choice_id": "six-quarters" },
+    { "action": "confirm_repair" },
+    { "action": "deliver", "route_id": "footbridge", "crates": 1 },
+    { "action": "deliver", "route_id": "footbridge", "crates": 1 }
+  ],
+  "expected": {
+    "timber_quarters": 2,
+    "depot_crates": 0,
+    "clinic_crates": 2,
+    "delivery_trips": 2,
+    "open_route_ids": ["footbridge"]
+  }
+}

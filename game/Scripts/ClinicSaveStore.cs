@@ -48,7 +48,7 @@ public sealed class ClinicSaveStore
         command.Parameters.AddWithValue("$snapshot", JsonSerializer.Serialize(attempt.Snapshot));
         command.Parameters.AddWithValue("$outcome", attempt.RepairOutcome);
         command.Parameters.AddWithValue("$complete",
-            attempt.Snapshot.ClinicCrates == ClinicMissionState.RequiredCrates ? 1 : 0);
+            attempt.Snapshot.ClinicCrates >= attempt.Snapshot.RequiredCrates ? 1 : 0);
         command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         command.ExecuteNonQuery();
     }

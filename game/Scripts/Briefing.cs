@@ -1,13 +1,13 @@
+#nullable enable
 using Godot;
 using Microsoft.Data.Sqlite;
 using System;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 
 public partial class Briefing : Control
 {
-	private const string BoardPath = "res://Scene/clinic_crossing.tscn";
-
 	public override void _Ready()
 	{
 		var startButton = GetNode<Button>("Page/Content/StartButton");
@@ -15,9 +15,47 @@ public partial class Briefing : Control
 		var historyButton = GetNode<Button>("Page/Content/HistoryButton");
 		var historyText = GetNode<RichTextLabel>("Page/Content/HistoryText");
 
-		startButton.Pressed += () => GetTree().ChangeSceneToFile(BoardPath);
-		startButton.GrabFocus();
+		var loadStatus = GetNode<Label>("Page/Content/LoadStatus");
+		loadStatus.Hide();
+		startButton.Disabled = true;
 		resumeButton.Hide();
+
+		void ShowLoadError(string message)
+		{
+			loadStatus.Text = message;
+			loadStatus.Show();
+			GD.PushError(message);
+		}
+
+		void OpenBoard(ClinicBoardDefinition board, SavedClinicAttempt? attempt = null)
+		{
+			try
+			{
+				GodotMissionPacks.OpenBoard(GetTree(), board, attempt);
+			}
+			catch (Exception error) when (error is IOException or InvalidDataException)
+			{
+				ShowLoadError(error.Message);
+			}
+		}
+
+		try
+		{
+			var board = GodotMissionPacks.Load();
+			GetNode<Label>("Page/Content/Title").Text = board.Title;
+			GetNode<Label>("Page/Content/Objective").Text = board.Briefing;
+			GetNode<Label>("Page/Content/FootRoute").Text =
+				FormatRoute(board.GetRoute(CrossingId.Footbridge));
+			GetNode<Label>("Page/Content/CartRoute").Text =
+				FormatRoute(board.GetRoute(CrossingId.CartCrossing));
+			startButton.Disabled = false;
+			startButton.Pressed += () => OpenBoard(board);
+			startButton.GrabFocus();
+		}
+		catch (Exception error) when (error is IOException or InvalidDataException)
+		{
+			ShowLoadError(error.Message);
+		}
 
 		var store = new ClinicSaveStore(
 			ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
@@ -55,32 +93,41 @@ public partial class Briefing : Control
 			}
 
 			resumeButton.Show();
+			if (startButton.Disabled)
+			{
+				resumeButton.GrabFocus();
+			}
 			resumeButton.Pressed += () =>
 			{
-				var board = GD.Load<PackedScene>(BoardPath).Instantiate<ClinicCrossing>();
-				board.ResumeAttempt = saved;
-
-				var result = GetTree().ChangeSceneToNode(board);
-				if (result != Error.Ok)
+				try
 				{
-					board.Free();
-					GD.PushError($"Could not open the saved mission: {result}");
+					OpenBoard(GodotMissionPacks.Load(saved), saved);
+				}
+				catch (Exception error) when (error is IOException or InvalidDataException)
+				{
+					ShowLoadError(error.Message);
 				}
 			};
 		}
 		catch (Exception error) when (
 			error is SqliteException or JsonException or InvalidOperationException)
 		{
-			GD.PushError($"Could not load the saved mission: {error.Message}");
+			ShowLoadError($"Could not load the saved mission: {error.Message}");
 		}
+	}
+
+	private static string FormatRoute(ClinicRouteDefinition route)
+	{
+		var unit = route.Capacity == 1 ? "crate" : "crates";
+		return $"{route.Name} · {TimberLengthText.Format(route.RepairCost)} · {route.Capacity} {unit} per trip";
 	}
 
 	private static string FormatHistoryEntry(ClinicHistoryEntry entry)
 	{
 		var attempt = entry.Attempt;
 		var delivered = attempt.Snapshot.ClinicCrates;
-		var required = ClinicMissionState.RequiredCrates;
-		var status = delivered == required ? "Completed" : "Unfinished";
+		var required = attempt.Snapshot.RequiredCrates;
+		var status = delivered >= required ? "Completed" : "Unfinished";
 		var outcome = string.IsNullOrEmpty(attempt.RepairOutcome) ? "" : $" · {attempt.RepairOutcome}";
 
 		return $"{entry.UpdatedAt.ToLocalTime():g} · {status} · {delivered}/{required} crates{outcome}";

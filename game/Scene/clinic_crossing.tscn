@@ -101,8 +101,7 @@ text = "Deliver supplies"
 layout_mode = 2
 text = "Restart mission"
 
-[node name="ActionStatus" type="Label" parent="Page/BoardScroll/Content"]
-visible = false
+[node name="ActionStatus" type="Label" parent="Page/BoardScroll/Content" unique_id=30103940]
 layout_mode = 2
 
 [node name="ChallengePanel" type="VBoxContainer" parent="Page/BoardScroll/Content" unique_id=1630312647]
@@ -157,7 +156,7 @@ text = "Clinic resupplied"
 [node name="DebriefSummary" type="Label" parent="Page/DebriefPanel" unique_id=1918568643]
 layout_mode = 2
 
-[node name="DebriefJobs" type="RichTextLabel" parent="Page/DebriefPanel"]
+[node name="DebriefJobs" type="RichTextLabel" parent="Page/DebriefPanel" unique_id=1116894408]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 focus_mode = 2

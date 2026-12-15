@@ -4,13 +4,18 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 
-public sealed record ClinicAttemptMetadata(int MissionVersion, int RulesVersion, uint Seed)
+public sealed record ClinicAttemptMetadata(
+    int MissionVersion, int RulesVersion, uint Seed,
+    string? PackId = null, int? PackVersion = null, string? MissionId = null)
 {
-    public static ClinicAttemptMetadata ForVersionOne(string attemptId)
+    public const int CurrentRulesVersion = 1;
+
+    public static ClinicAttemptMetadata Start(string attemptId, ClinicBoardDefinition board)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(attemptId));
         var seed = BinaryPrimitives.ReadUInt32LittleEndian(hash);
-        return new ClinicAttemptMetadata(1, 1, seed);
+        return new ClinicAttemptMetadata(board.MissionVersion, CurrentRulesVersion, seed,
+            board.PackReference.PackId, board.PackReference.PackVersion, board.PackReference.MissionId);
     }
 }
 
@@ -19,7 +24,8 @@ public sealed record ClinicChallengeSnapshot(
     int[] SubmittedChoices,
     bool UsedHint,
     bool IsSolved,
-    string? JobRunId = null)
+    string? JobRunId = null,
+    string? ChallengeId = null)
 {
     public string Outcome
     {
@@ -50,4 +56,5 @@ public sealed record ClinicMissionSnapshot(
     bool CartCrossingOpen,
     ClinicChallengeSnapshot? ActiveChallenge = null,
     ClinicAttemptMetadata? Metadata = null,
-    ClosedClinicJob[]? ClosedJobs = null);
+    ClosedClinicJob[]? ClosedJobs = null,
+    int RequiredCrates = 2);

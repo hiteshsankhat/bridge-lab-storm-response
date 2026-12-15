@@ -8,9 +8,13 @@ public partial class ClinicMap : TileMapLayer
 
 	private readonly Dictionary<char, Label> _markers = new();
 
-	public override void _Ready()
+	public void Render(ClinicBoardDefinition board)
 	{
-		var rows = ClinicBoardDefinition.BuildRows();
+		var rows = board.BuildRows();
+		if (GetViewport() is SubViewport viewport)
+		{
+			viewport.Size = new Vector2I(board.Width * CellSize, board.Height * CellSize);
+		}
 
 		var colors = new[]
 		{

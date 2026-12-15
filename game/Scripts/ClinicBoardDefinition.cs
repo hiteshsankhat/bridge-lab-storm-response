@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 public enum ClinicSiteId
 {
@@ -14,6 +15,7 @@ public sealed record ClinicSiteDefinition(
 
 public sealed record ClinicRouteDefinition(
     CrossingId Id,
+    string ContentId,
     string Name,
     ClinicSiteId From,
     ClinicSiteId To,
@@ -21,62 +23,120 @@ public sealed record ClinicRouteDefinition(
     int Capacity,
     ClinicCell CrossingCell,
     char Marker,
-    IReadOnlyList<ClinicCell> Cells);
+    IReadOnlyList<ClinicCell> Cells,
+    bool InitiallyOpen,
+    string JobId,
+    IReadOnlyList<CrossingId> RepairPrerequisites,
+    PackChallenge Challenge);
 
-public static class ClinicBoardDefinition
+public sealed class ClinicBoardDefinition
 {
-    public const int Width = 7;
-    public const int Height = 5;
-    private const int RiverColumn = 3;
+    private readonly string[] _tiles;
+    private readonly Dictionary<CrossingId, ClinicRouteDefinition> _routes;
+    private readonly Dictionary<string, int> _objectiveTargets = new(StringComparer.Ordinal);
 
-    public static ClinicSiteDefinition Depot { get; } =
-        new(ClinicSiteId.Depot, new(0, 2), 'D');
+    public MissionPackReference PackReference { get; }
+    public int MissionVersion { get; }
+    public string Title { get; }
+    public string Briefing { get; }
+    public int Width { get; }
+    public int Height { get; }
+    public ClinicSiteDefinition Depot { get; }
+    public ClinicSiteDefinition Clinic { get; }
+    public IReadOnlyList<ClinicRouteDefinition> Routes { get; }
+    public IReadOnlyList<string> RequiredObjectives { get; }
+    public int RequiredCrates { get; }
+    public TimberLength StartingTimber { get; }
+    public int StartingDepotCrates { get; }
+    public int StartingClinicCrates { get; }
 
-    public static ClinicSiteDefinition Clinic { get; } =
-        new(ClinicSiteId.Clinic, new(6, 2), 'C');
-
-    private static readonly ClinicRouteDefinition Footbridge = new(
-        CrossingId.Footbridge, "Footbridge", Depot.Id, Clinic.Id,
-        new TimberLength(6), 1, new(3, 2), 'F',
-        Array.AsReadOnly<ClinicCell>(
-            [new(0, 2), new(1, 2), new(2, 2), new(3, 2),
-             new(4, 2), new(5, 2), new(6, 2)]));
-
-    private static readonly ClinicRouteDefinition CartCrossing = new(
-        CrossingId.CartCrossing, "Cart crossing", Depot.Id, Clinic.Id,
-        new TimberLength(8), 2, new(3, 4), 'K',
-        Array.AsReadOnly<ClinicCell>(
-            [new(0, 2), new(0, 3), new(0, 4), new(1, 4),
-             new(2, 4), new(3, 4), new(4, 4), new(5, 4),
-             new(6, 4), new(6, 3), new(6, 2)]));
-
-    public static IReadOnlyList<ClinicRouteDefinition> Routes { get; } =
-        Array.AsReadOnly(new[] { Footbridge, CartCrossing });
-
-    public static ClinicRouteDefinition GetRoute(CrossingId id) => id switch
+    internal ClinicBoardDefinition(MissionPack pack, PackMission mission)
     {
-        CrossingId.Footbridge => Footbridge,
-        CrossingId.CartCrossing => CartCrossing,
+        PackReference = new MissionPackReference(pack.Id, pack.Version, mission.Id);
+        MissionVersion = mission.Version;
+        Title = mission.Title;
+        Briefing = mission.Briefing;
+        Width = mission.Width;
+        Height = mission.Height;
+        _tiles = (string[])mission.Tiles.Clone();
+        var sites = mission.Sites.ToDictionary(site => site.Id);
+        Depot = new ClinicSiteDefinition(ClinicSiteId.Depot, sites["depot"].Position, 'D');
+        Clinic = new ClinicSiteDefinition(ClinicSiteId.Clinic, sites["clinic"].Position, 'C');
+
+        var jobs = mission.Jobs.ToDictionary(job => job.Id);
+        var jobsByRoute = mission.Jobs.ToDictionary(job => job.RouteId);
+        var challenges = pack.Challenges.ToDictionary(challenge => challenge.Id);
+        var routes = Array.ConvertAll(mission.Routes, route =>
+        {
+            var id = ToCrossingId(route.Id);
+            var job = jobsByRoute[route.Id];
+            return new ClinicRouteDefinition(
+                id, route.Id, route.Name, Depot.Id, Clinic.Id,
+                job.RepairCost.ToTimber(), route.Capacity, route.CrossingCell,
+                id == CrossingId.Footbridge ? 'F' : 'K',
+                Array.AsReadOnly((ClinicCell[])route.Cells.Clone()), route.InitialStatus == "open",
+                job.Id, Array.AsReadOnly(Array.ConvertAll(job.PrerequisiteIds, prerequisite =>
+                    ToCrossingId(jobs[prerequisite].RouteId))),
+                challenges[job.ChallengeId]);
+        });
+        Routes = Array.AsReadOnly(routes);
+        _routes = routes.ToDictionary(route => route.Id);
+
+        var objectives = mission.Objectives.ToDictionary(objective => objective.Id);
+        foreach (var objective in mission.Objectives)
+        {
+            TargetIncludingPrerequisites(objective.Id);
+        }
+        RequiredObjectives = Array.AsReadOnly(mission.Objectives.Where(objective => objective.Required)
+            .Select(objective => objective.Id).ToArray());
+        RequiredCrates = RequiredObjectives.Max(GetObjectiveTarget);
+        StartingTimber = mission.InitialStock.Timber.ToTimber();
+        StartingDepotCrates = mission.InitialStock.DepotCrates;
+        StartingClinicCrates = mission.InitialStock.ClinicCrates;
+
+        // All supported objectives are clinic crate thresholds. Their prerequisite chain raises the
+        // effective threshold to the largest value on that chain.
+        int TargetIncludingPrerequisites(string id)
+        {
+            if (_objectiveTargets.TryGetValue(id, out int existing))
+            {
+                return existing;
+            }
+
+            var objective = objectives[id];
+            int target = objective.Crates;
+            foreach (var prerequisite in objective.PrerequisiteIds)
+            {
+                target = Math.Max(target, TargetIncludingPrerequisites(prerequisite));
+            }
+            return _objectiveTargets[id] = target;
+        }
+    }
+
+    private static CrossingId ToCrossingId(string id) => id switch
+    {
+        "footbridge" => CrossingId.Footbridge,
+        "cart-crossing" => CrossingId.CartCrossing,
         _ => throw new ArgumentOutOfRangeException(nameof(id))
     };
 
-    public static string[] BuildRows()
-    {
-        var grid = new char[Height][];
-        for (int y = 0; y < Height; y++)
-        {
-            grid[y] = new char[Width];
-            Array.Fill(grid[y], '.');
-            grid[y][RiverColumn] = '~';
-        }
+    public ClinicRouteDefinition GetRoute(CrossingId id) => _routes[id];
 
+    public int GetObjectiveTarget(string id) => _objectiveTargets[id];
+
+    public string[] BuildRows()
+    {
+        var grid = Array.ConvertAll(_tiles, row => row.ToCharArray());
         foreach (var route in Routes)
         {
             foreach (var cell in route.Cells)
             {
                 grid[cell.Y][cell.X] = 'o';
             }
+        }
 
+        foreach (var route in Routes)
+        {
             var crossing = route.CrossingCell;
             grid[crossing.Y][crossing.X] = route.Marker;
         }

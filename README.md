@@ -223,6 +223,21 @@ bridge-lab-storm-response/
 | 9–10 | Classroom enrollment, assignments, event sync, and teacher dashboard. | A seeded class can complete a mission offline and sync results on reconnect. The teacher sees accurate outcomes and misconception totals. |
 | 11–12 | Content review, accessibility, art and audio polish, regression tests, and desktop packaging. | About 25 challenges, three validated missions, tagged desktop builds, a gameplay clip, and a teacher dashboard demo using sample classroom data. |
 
+## Validate a mission pack
+
+The briefing loads the pack version selected by `game/Content/catalog.json`. Saves keep their original pack version, so publish edits as a new numbered JSON file and keep older versions available. The schema 1 pack uses Clinic Crossing's depot, clinic, and two crossings.
+
+From the repository root, run the headless validator against both route fixtures.
+
+```sh
+dotnet run --project tools/MissionPackValidator -- game \
+  game/Content/bridge-lab-core/1.json \
+  tools/MissionPackValidator/Fixtures/clinic-footbridge.json \
+  tools/MissionPackValidator/Fixtures/clinic-cart.json
+```
+
+Use `tools/MissionPackValidator/Fixtures/clinic-unreachable.pack.json` in place of the pack path to exercise the insufficient-timber failure. The validator reports the first invalid field or failed action and exits with status 1.
+
 ## Portfolio demo
 
 Show both Clinic Crossing routes, including the different material costs and delivery capacities. Demonstrate an incorrect fraction answer, the visual hint, and a successful retry that opens a crossing. Then publish a changed mission from the editor and show a sample class report where independent and supported results are counted correctly. Capture the matching replay and validation output as engineering artefacts for the demo.

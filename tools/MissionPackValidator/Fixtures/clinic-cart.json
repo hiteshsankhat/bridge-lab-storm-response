@@ -1,0 +1,17 @@
+{
+  "id": "clinic-cart",
+  "mission_id": "clinic-crossing",
+  "steps": [
+    { "action": "start_repair", "job_id": "repair-cart-crossing" },
+    { "action": "submit_answer", "choice_id": "eight-quarters" },
+    { "action": "confirm_repair" },
+    { "action": "deliver", "route_id": "cart-crossing", "crates": 2 }
+  ],
+  "expected": {
+    "timber_quarters": 0,
+    "depot_crates": 0,
+    "clinic_crates": 2,
+    "delivery_trips": 1,
+    "open_route_ids": ["cart-crossing"]
+  }
+}

@@ -1,0 +1,64 @@
+#nullable enable
+
+using System;
+using System.IO;
+
+public sealed record MissionPack(
+    string Id, int Version, int SchemaVersion,
+    PackSkill[] Skills, PackChallenge[] Challenges, PackMission[] Missions);
+
+public sealed record PackSkill(string Id, string[] PrerequisiteIds);
+
+public sealed record PackChallenge(
+    string Id, string SkillId, string Prompt,
+    PackAnswer Answer, string RetryFeedback, string SuccessFeedback,
+    string? Hint = null, PackNumberLine? VisualModel = null);
+
+public sealed record PackAnswer(string Type, string CorrectOptionId, PackFraction Expected, PackOption[] Options)
+{
+    public int CorrectIndex => Array.FindIndex(Options, option => option.Id == CorrectOptionId);
+}
+
+public sealed record PackOption(string Id, PackFraction Value, string? Feedback = null);
+
+public sealed record PackNumberLine(string Type, PackFraction Step, int[] Jumps);
+
+public sealed record PackFraction(int Numerator, int Denominator, string Unit)
+{
+    public TimberLength ToTimber()
+    {
+        long scaled = 4L * Numerator;
+        if (Unit != "m" || Denominator <= 0 || Numerator < 0 ||
+            scaled % Denominator != 0 || scaled / Denominator > int.MaxValue)
+        {
+            throw new InvalidDataException("Timber must be a non-negative length in whole quarter-metres.");
+        }
+
+        return new TimberLength((int)(scaled / Denominator));
+    }
+
+    public bool EqualsAmount(PackFraction other) =>
+        Unit == other.Unit && (long)Numerator * other.Denominator == (long)other.Numerator * Denominator;
+}
+
+public sealed record PackMission(
+    string Id, int Version, string Title, string Briefing,
+    int Width, int Height, string[] Tiles, PackSite[] Sites, PackRoute[] Routes,
+    PackRepairJob[] Jobs, PackObjective[] Objectives, PackStock InitialStock,
+    string[]? AssetPaths = null);
+
+public sealed record PackSite(string Id, ClinicCell Position);
+
+public sealed record PackRoute(
+    string Id, string Name, string From, string To, int Capacity,
+    string InitialStatus, ClinicCell CrossingCell, ClinicCell[] Cells);
+
+public sealed record PackRepairJob(
+    string Id, string RouteId, PackFraction RepairCost, string ChallengeId, string[] PrerequisiteIds);
+
+public sealed record PackObjective(
+    string Id, bool Required, string Kind, string SiteId, int Crates, string[] PrerequisiteIds);
+
+public sealed record PackStock(PackFraction Timber, int DepotCrates, int ClinicCrates);
+
+public sealed record MissionPackReference(string PackId, int PackVersion, string MissionId);
