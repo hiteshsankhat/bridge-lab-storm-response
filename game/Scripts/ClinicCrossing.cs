@@ -73,10 +73,7 @@ public partial class ClinicCrossing : Control
 		missionMap.UpdateCrossingMarkers(
 			footbridgeQuestion.IsOpen, cartQuestion.IsOpen);
 		var timberQuarters = 8;
-		const int requiredCrates = 2;
-		var depotCrates = 2;
-		var clinicCrates = 0;
-		var deliveryTrips = 0;
+		var mission = new ClinicMissionState();
 		var hadWrongAnswer = false;
 		var repairOutcome = "";
 		deliverButton.Hide();
@@ -90,13 +87,9 @@ public partial class ClinicCrossing : Control
 
 		int GetDeliveryAmount()
 		{
-			if (!selectedQuestion.IsOpen || panel.Visible)
-			{
-				return 0;
-			}
-
-			var remaining = requiredCrates - clinicCrates;
-			return Math.Min(selectedQuestion.Capacity, Math.Min(depotCrates, remaining));
+			return panel.Visible
+				? 0
+				: mission.GetDeliveryAmount(selectedQuestion.IsOpen, selectedQuestion.Capacity);
 		}
 
 		void RefreshCrossing()
@@ -231,26 +224,22 @@ public partial class ClinicCrossing : Control
 
 		deliverButton.Pressed += () =>
 		{
-			var deliveryAmount = GetDeliveryAmount();
-			if (deliveryAmount <= 0)
+			if (panel.Visible ||
+				!mission.TryDeliver(selectedQuestion.IsOpen, selectedQuestion.Capacity))
 			{
 				return;
 			}
 
-			depotCrates -= deliveryAmount;
-			clinicCrates += deliveryAmount;
-			deliveryTrips++;
+			var depotUnit = mission.DepotCrates == 1 ? "crate" : "crates";
+			depotLabel.Text = $"Depot {mission.DepotCrates} {depotUnit}";
+			clinicLabel.Text = $"Clinic {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}";
 
-			var depotUnit = depotCrates == 1 ? "crate" : "crates";
-			depotLabel.Text = $"Depot {depotCrates} {depotUnit}";
-			clinicLabel.Text = $"Clinic {clinicCrates} / {requiredCrates}";
-
-			if (clinicCrates == requiredCrates)
+			if (mission.IsComplete)
 			{
 				debriefSummary.Text =
-					$"Crates delivered  {clinicCrates} / {requiredCrates}\n" +
+					$"Crates delivered  {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}\n" +
 					$"Crossing repaired  {selectedQuestion.CrossingName}\n" +
-					$"Delivery trips  {deliveryTrips}\n" +
+					$"Delivery trips  {mission.DeliveryTrips}\n" +
 					$"Timber left  {FormatTimber(timberQuarters)}\n" +
 					$"Repair question  {repairOutcome}";
 
