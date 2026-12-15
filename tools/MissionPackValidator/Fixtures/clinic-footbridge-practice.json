@@ -1,0 +1,66 @@
+{
+  "id": "clinic-footbridge-practice",
+  "mission_id": "clinic-crossing",
+  "steps": [
+    { "action": "start_repair", "job_id": "repair-footbridge" },
+    { "action": "submit_answer", "choice_id": "six-eighths" },
+    { "action": "submit_answer", "choice_id": "six-eighths" },
+    { "action": "round_trip_save" },
+    {
+      "action": "assert_question",
+      "question": {
+        "challenge_id": "clinic-footbridge-add-01", "phase": "Main", "outcome": "Incomplete",
+        "submission_count": 2, "pending_practice_id": "clinic-practice-equivalence-01",
+        "last_misconception": "add_denominators"
+      }
+    },
+    { "action": "accept_practice" },
+    { "action": "round_trip_save" },
+    {
+      "action": "assert_question",
+      "question": {
+        "challenge_id": "clinic-practice-equivalence-01", "phase": "Practice",
+        "outcome": "Incomplete", "submission_count": 2, "last_misconception": "add_denominators"
+      }
+    },
+    { "action": "submit_answer", "choice_id": "one-quarter" },
+    { "action": "submit_answer", "choice_id": "two-quarters" },
+    { "action": "confirm_repair", "expect_rejected": true },
+    { "action": "request_hint" },
+    { "action": "submit_answer", "numerator": 6, "denominator": 0, "expect_rejected": true },
+    {
+      "action": "assert_question",
+      "question": {
+        "challenge_id": "clinic-footbridge-add-02", "phase": "Retry",
+        "outcome": "Incomplete", "submission_count": 4, "hint_visible": true
+      }
+    },
+    {
+      "action": "assert_equivalent_answers",
+      "fractions": [
+        { "numerator": 6, "denominator": 4 },
+        { "numerator": 3, "denominator": 2 },
+        { "numerator": 12, "denominator": 8 }
+      ]
+    },
+    { "action": "submit_answer", "numerator": 12, "denominator": 8 },
+    { "action": "round_trip_save" },
+    {
+      "action": "assert_question",
+      "question": {
+        "challenge_id": "clinic-footbridge-add-02", "phase": "Retry",
+        "outcome": "Supported", "submission_count": 5, "hint_visible": true
+      }
+    },
+    { "action": "confirm_repair" },
+    { "action": "deliver", "route_id": "footbridge", "crates": 1 },
+    { "action": "deliver", "route_id": "footbridge", "crates": 1 }
+  ],
+  "expected": {
+    "timber_quarters": 2,
+    "depot_crates": 0,
+    "clinic_crates": 2,
+    "delivery_trips": 2,
+    "open_route_ids": ["footbridge"]
+  }
+}

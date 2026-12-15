@@ -119,6 +119,46 @@ layout_mode = 2
 [node name="AnswerThree" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=616468334]
 layout_mode = 2
 
+[node name="ExactAnswer" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel"]
+visible = false
+layout_mode = 2
+
+[node name="Numerator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Numerator"
+
+[node name="Denominator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Denominator"
+
+[node name="Unit" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+layout_mode = 2
+
+[node name="SubmitExact" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer"]
+layout_mode = 2
+text = "Submit answer"
+
+[node name="PracticeOffer" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel"]
+visible = false
+layout_mode = 2
+
+[node name="Prompt" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer"]
+layout_mode = 2
+text = "Try a practice question or keep working on this repair."
+
+[node name="PracticeActions" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer"]
+layout_mode = 2
+
+[node name="PracticeButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions"]
+layout_mode = 2
+text = "Try practice"
+
+[node name="KeepTryingButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions"]
+layout_mode = 2
+text = "Keep trying"
+
 [node name="Feedback" type="Label" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=801049174]
 layout_mode = 2
 
@@ -131,12 +171,24 @@ layout_mode = 2
 
 [node name="NumberLine" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=1014144268]
 layout_mode = 2
-text = "0 ─ ¼ ─ ½ ─ ¾ ─ 1 ─ 1¼ ─ 1½ m
-Two jumps: 0 → ¾ → 1½ m"
+
+[node name="MeasurementHint" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel"]
+visible = false
+layout_mode = 2
+
+[node name="MeasurementStrip" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint"]
+layout_mode = 2
+
+[node name="MeasurementCaption" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint"]
+layout_mode = 2
+
+[node name="RatioTable" type="GridContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel"]
+visible = false
+layout_mode = 2
+columns = 2
 
 [node name="HintText" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=286697534]
 layout_mode = 2
-text = "Each plank adds three quarter-metre steps. Count both jumps to find the total."
 
 [node name="ConfirmRepairButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1262210897]
 layout_mode = 2

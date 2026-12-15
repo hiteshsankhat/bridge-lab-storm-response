@@ -1,6 +1,8 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 
 public enum CrossingId
 {
@@ -183,15 +185,23 @@ public sealed class ClinicMissionState
 
         return new ClinicChallengeSnapshot(
             crossing, [], UsedHint: false, IsSolved: false, JobRunId: jobRunId,
-            ChallengeId: GetCrossing(crossing).Challenge.Id);
+            ChallengeId: GetCrossing(crossing).Challenge.Id, CurrentHintVisible: false,
+            Submissions: []);
     }
 
     public PackChallenge GetChallenge(ClinicChallengeSnapshot job)
     {
-        var challenge = GetCrossing(job.Crossing).Challenge;
-        if (job.ChallengeId is not null && job.ChallengeId != challenge.Id)
+        var original = GetCrossing(job.Crossing).Challenge;
+        var challenge = job.Phase switch
         {
-            throw new System.IO.InvalidDataException("The saved question does not match this mission pack.");
+            ClinicQuestionPhase.Main => original,
+            ClinicQuestionPhase.Practice => Board.FindPrerequisiteQuestion(original),
+            ClinicQuestionPhase.Retry => Board.FindRetryQuestion(original),
+            _ => null
+        };
+        if (challenge is null || (job.ChallengeId ?? original.Id) != challenge.Id)
+        {
+            throw new InvalidDataException("The saved question does not match this mission pack.");
         }
         return challenge;
     }
@@ -199,25 +209,147 @@ public sealed class ClinicMissionState
     public ClinicChallengeSnapshot? SubmitAnswer(ClinicChallengeSnapshot job, int choice)
     {
         var challenge = GetChallenge(job);
-        if (job.IsSolved || choice < 0 || choice >= challenge.Answer.Options.Length)
+        if (!CanSubmit(job) || challenge.Answer.Type != PackAnswer.MultipleChoice ||
+            choice < 0 || choice >= challenge.Answer.Options.Length)
         {
             return null;
         }
 
-        return job with
+        var option = challenge.Answer.Options[choice];
+        return RecordAnswer(job, challenge, new ClinicAnswerSubmission(challenge.Id, job.Phase,
+            choice == challenge.Answer.CorrectIndex, OptionId: option.Id, MisconceptionId: option.MisconceptionId));
+    }
+
+    public ClinicChallengeSnapshot? SubmitExactAnswer(ClinicChallengeSnapshot job, int numerator, int denominator)
+    {
+        var challenge = GetChallenge(job);
+        if (!CanSubmit(job) || challenge.Answer.Type != PackAnswer.ExactFraction || denominator == 0)
         {
-            SubmittedChoices = [.. job.SubmittedChoices, choice],
-            IsSolved = choice == challenge.Answer.CorrectIndex
-        };
+            return null;
+        }
+
+        return RecordAnswer(job, challenge, new ClinicAnswerSubmission(challenge.Id, job.Phase,
+            challenge.Answer.MatchesFraction(numerator, denominator), Numerator: numerator, Denominator: denominator));
+    }
+
+    public ClinicChallengeSnapshot? DecidePractice(ClinicChallengeSnapshot job, bool accept)
+    {
+        if (job.IsSolved || job.Phase != ClinicQuestionPhase.Main || job.PendingPracticeId is null)
+        {
+            return null;
+        }
+
+        var practice = Board.FindPrerequisiteQuestion(GetChallenge(job));
+        if (practice?.Id != job.PendingPracticeId)
+        {
+            return null;
+        }
+
+        return accept
+            ? job with { Phase = ClinicQuestionPhase.Practice, ChallengeId = practice.Id,
+                PendingPracticeId = null, CurrentHintVisible = false }
+            : job with { PendingPracticeId = null };
+    }
+
+    public string GetQuestionFeedback(ClinicChallengeSnapshot job)
+    {
+        var challenge = GetChallenge(job);
+        var last = GetSubmissions(job).LastOrDefault(submission =>
+            submission.ChallengeId == challenge.Id && submission.Phase == job.Phase);
+        if (last is null)
+        {
+            return job.Phase == ClinicQuestionPhase.Retry ? "Practice complete. Try the repair question again." : "";
+        }
+
+        if (last.IsCorrect)
+        {
+            return challenge.SuccessFeedback;
+        }
+
+        return challenge.Answer.Options.FirstOrDefault(option => option.Id == last.OptionId)?.Feedback
+            ?? challenge.RetryFeedback;
     }
 
     public ClinicChallengeSnapshot? RequestHint(ClinicChallengeSnapshot job) =>
-        job.IsSolved || job.UsedHint || string.IsNullOrWhiteSpace(GetChallenge(job).Hint)
-            ? null : job with { UsedHint = true };
+        !CanSubmit(job) || job.HintIsVisible || string.IsNullOrWhiteSpace(GetChallenge(job).Hint)
+            ? null : job with { UsedHint = true, CurrentHintVisible = true };
 
-    public bool TryCommitRepair(ClinicChallengeSnapshot job) =>
-        job.IsSolved && job.SubmittedChoices.Length > 0 &&
-        job.SubmittedChoices[^1] == GetChallenge(job).Answer.CorrectIndex && TryRepair(job.Crossing);
+    public bool TryCommitRepair(ClinicChallengeSnapshot job)
+    {
+        if (!job.IsSolved || job.Phase == ClinicQuestionPhase.Practice || job.PendingPracticeId is not null ||
+            GetSubmissions(job).LastOrDefault() is not { IsCorrect: true } final)
+        {
+            return false;
+        }
+
+        var challenge = GetChallenge(job);
+        if (final.ChallengeId != challenge.Id || final.Phase != job.Phase)
+        {
+            return false;
+        }
+
+        var answer = challenge.Answer;
+        var matches = answer.Type == PackAnswer.MultipleChoice
+            ? final.OptionId is not null && final.OptionId == answer.CorrectOptionId
+            : final.Numerator is int numerator && final.Denominator is int denominator &&
+              answer.MatchesFraction(numerator, denominator);
+        return matches && TryRepair(job.Crossing);
+    }
+
+    private static bool CanSubmit(ClinicChallengeSnapshot job) => !job.IsSolved && job.PendingPracticeId is null;
+
+    private ClinicAnswerSubmission[] GetSubmissions(ClinicChallengeSnapshot job)
+    {
+        if (job.Submissions is { } submissions)
+        {
+            return submissions;
+        }
+
+        var original = GetCrossing(job.Crossing).Challenge;
+        return Array.ConvertAll(job.SubmittedChoices, choice =>
+        {
+            if (choice < 0 || choice >= original.Answer.Options.Length)
+            {
+                throw new InvalidDataException("A saved answer choice does not match this mission pack.");
+            }
+
+            var option = original.Answer.Options[choice];
+            return new ClinicAnswerSubmission(original.Id, ClinicQuestionPhase.Main,
+                choice == original.Answer.CorrectIndex, OptionId: option.Id, MisconceptionId: option.MisconceptionId);
+        });
+    }
+
+    private ClinicChallengeSnapshot RecordAnswer(
+        ClinicChallengeSnapshot job, PackChallenge challenge, ClinicAnswerSubmission submission)
+    {
+        ClinicAnswerSubmission[] history = [.. GetSubmissions(job), submission];
+        var next = job with { Submissions = history };
+        if (job.Phase == ClinicQuestionPhase.Practice)
+        {
+            if (!submission.IsCorrect)
+            {
+                return next;
+            }
+
+            var retry = Board.FindRetryQuestion(GetCrossing(job.Crossing).Challenge);
+            return next with { Phase = ClinicQuestionPhase.Retry, ChallengeId = retry.Id,
+                CurrentHintVisible = false };
+        }
+
+        if (submission.IsCorrect)
+        {
+            return next with { IsSolved = true };
+        }
+
+        if (job.Phase == ClinicQuestionPhase.Main && !job.PracticeOffered &&
+            history.Count(answer => answer.Phase == ClinicQuestionPhase.Main && !answer.IsCorrect) == 2 &&
+            Board.FindPrerequisiteQuestion(challenge) is { } practice)
+        {
+            return next with { PendingPracticeId = practice.Id, PracticeOffered = true };
+        }
+
+        return next;
+    }
 
     public bool TryRepair(CrossingId crossing)
     {

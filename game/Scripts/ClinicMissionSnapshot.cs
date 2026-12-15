@@ -1,8 +1,10 @@
 #nullable enable
 
 using System.Buffers.Binary;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Serialization;
 
 public sealed record ClinicAttemptMetadata(
     int MissionVersion, int RulesVersion, uint Seed,
@@ -19,14 +21,34 @@ public sealed record ClinicAttemptMetadata(
     }
 }
 
+public enum ClinicQuestionPhase
+{
+    Main,
+    Practice,
+    Retry
+}
+
+public sealed record ClinicAnswerSubmission(
+    string ChallengeId, ClinicQuestionPhase Phase, bool IsCorrect,
+    string? OptionId = null, int? Numerator = null, int? Denominator = null,
+    string? MisconceptionId = null);
+
 public sealed record ClinicChallengeSnapshot(
     CrossingId Crossing,
     int[] SubmittedChoices,
     bool UsedHint,
     bool IsSolved,
     string? JobRunId = null,
-    string? ChallengeId = null)
+    string? ChallengeId = null,
+    ClinicQuestionPhase Phase = ClinicQuestionPhase.Main,
+    string? PendingPracticeId = null,
+    bool PracticeOffered = false,
+    bool? CurrentHintVisible = null,
+    ClinicAnswerSubmission[]? Submissions = null)
 {
+    [JsonIgnore]
+    public bool HintIsVisible => CurrentHintVisible ?? UsedHint;
+
     public string Outcome
     {
         get
@@ -36,7 +58,11 @@ public sealed record ClinicChallengeSnapshot(
                 return "Incomplete";
             }
 
-            return UsedHint || SubmittedChoices.Length > 1
+            bool neededSupport = Submissions is { } submissions
+                ? submissions.Any(submission => !submission.IsCorrect || submission.Phase == ClinicQuestionPhase.Practice)
+                : SubmittedChoices.Length > 1;
+
+            return UsedHint || neededSupport
                 ? "Supported"
                 : "Independent";
         }

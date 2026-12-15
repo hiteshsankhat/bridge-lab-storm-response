@@ -27,6 +27,16 @@ public static class MissionPackValidator
             ValidateAnswer(challenge);
         }
 
+        foreach (var group in challenges.Values.Where(challenge => challenge.VariantGroupId is not null)
+            .GroupBy(challenge => challenge.VariantGroupId!, StringComparer.Ordinal))
+        {
+            RequireId(group.Key, "variant group ID");
+            var first = group.First();
+            Require(group.All(challenge => !challenge.PracticeOnly && challenge.SkillId == first.SkillId &&
+                challenge.Answer.Expected.EqualsAmount(first.Answer.Expected)),
+                $"variant group '{group.Key}' must use the same skill and expected answer for every retry question.");
+        }
+
         foreach (var mission in missions.Values)
         {
             ValidateMission(mission, challenges, assetExists);
@@ -49,31 +59,87 @@ public static class MissionPackValidator
             $"{field} needs a prompt, retry feedback and success feedback.");
 
         var answer = challenge.Answer;
-        Require(answer.Type == "multiple_choice", $"{field} has unsupported answer type '{answer.Type}'.");
         ValidateFraction(answer.Expected, $"{field} expected answer");
+        switch (answer.Type)
+        {
+            case PackAnswer.MultipleChoice:
+                ValidateOptions(answer, field);
+                break;
+            case PackAnswer.ExactFraction:
+                Require(answer.CorrectOptionId is null && answer.Options.Length == 0,
+                    $"{field} exact fractions must have a null correct_option_id and an empty options array.");
+                break;
+            default:
+                throw new InvalidDataException($"{field} has unsupported answer type '{answer.Type}'.");
+        }
+
+        if (challenge.VisualModel is { } visual)
+        {
+            Require(!string.IsNullOrWhiteSpace(challenge.Hint), $"{field} needs hint text for its visual model.");
+            ValidateVisual(visual, answer.Expected, field);
+        }
+    }
+
+    private static void ValidateOptions(PackAnswer answer, string field)
+    {
         var options = Index(answer.Options, option => option.Id, $"{field} options");
         Require(options.Count is >= 2 and <= 3, $"{field} needs two or three choices.");
         var correct = RequireReference(options, answer.CorrectOptionId, $"{field} correct option");
         foreach (var option in options.Values)
         {
             ValidateFraction(option.Value, $"{field} option '{option.Id}'");
+            Require(option.Value.Unit == answer.Expected.Unit,
+                $"{field} option '{option.Id}' must use the expected answer's unit.");
+            if (option.MisconceptionId is not null)
+            {
+                RequireId(option.MisconceptionId, $"{field} option '{option.Id}' misconception ID");
+                Require(option.Id != correct.Id, $"{field} misconception tags belong on incorrect options.");
+            }
         }
 
         Require(correct.Value.EqualsAmount(answer.Expected) &&
             options.Values.Count(option => option.Value.EqualsAmount(answer.Expected)) == 1,
             $"{field} must have exactly one choice equivalent to the expected answer, and its ID must be correct_option_id.");
+    }
 
-        if (challenge.VisualModel is not { } visual)
+    private static void ValidateVisual(PackVisualModel visual, PackFraction expected, string field)
+    {
+        switch (visual.Type)
         {
-            return;
+            case "number_line":
+                ValidateNumberLine(visual, expected, field);
+                break;
+            case "measurement_strip":
+                var segments = visual.Segments.GetValueOrDefault();
+                var marked = visual.HighlightedSegments.GetValueOrDefault(-1);
+                var step = GetLengthStep(visual, field);
+                Require(segments > 0 && marked >= 0 && marked <= segments &&
+                    (long)step * segments <= int.MaxValue,
+                    $"{field} measurement strip needs a positive segment count and a valid highlighted count.");
+                break;
+            case "ratio_table":
+                Require(visual.ColumnLabels is { Length: 2 } &&
+                    visual.ColumnLabels.All(label => !string.IsNullOrWhiteSpace(label)) &&
+                    visual.Rows is { Length: > 0 } && visual.Rows.All(row =>
+                        row is { Length: 2 } && row.All(cell => !string.IsNullOrWhiteSpace(cell))),
+                    $"{field} ratio table needs two column labels and two values in each row.");
+                break;
+            default:
+                throw new InvalidDataException($"{field} has unsupported visual model '{visual.Type}'.");
         }
+    }
 
-        Require(visual.Type == "number_line", $"{field} has unsupported visual model '{visual.Type}'.");
-        Require(!string.IsNullOrWhiteSpace(challenge.Hint), $"{field} needs hint text for its number line.");
-        ValidateFraction(visual.Step, $"{field} number-line step");
-        Require(visual.Step.Numerator > 0 && visual.Jumps.Length > 0 && visual.Jumps.All(jump => jump > 0),
-            $"{field} number-line steps and jumps must be positive.");
-        var step = visual.Step.ToTimber().Quarters;
+    private static int GetLengthStep(PackVisualModel visual, string field)
+    {
+        Require(visual.Step is { Numerator: > 0 }, $"{field} visual model needs a positive length step.");
+        return visual.Step.ToTimber().Quarters;
+    }
+
+    private static void ValidateNumberLine(PackVisualModel visual, PackFraction expected, string field)
+    {
+        var step = GetLengthStep(visual, field);
+        Require(visual.Jumps is { Length: > 0 } && visual.Jumps.All(jump => jump > 0),
+            $"{field} number-line jumps must be positive.");
         long total = 0;
         foreach (var jump in visual.Jumps)
         {
@@ -81,13 +147,13 @@ public static class MissionPackValidator
             Require(total <= int.MaxValue, $"{field} number line is too long.");
         }
 
-        Require(total == answer.Expected.ToTimber().Quarters,
+        Require(total == expected.ToTimber().Quarters,
             $"{field} number-line jumps must add up to the expected answer.");
     }
 
     private static void ValidateFraction(PackFraction fraction, string field)
     {
-        Require(fraction.Unit == "m", $"{field} must use metres (m).");
+        Require(!string.IsNullOrWhiteSpace(fraction.Unit), $"{field} needs a unit.");
         Require(fraction.Numerator >= 0 && fraction.Denominator > 0,
             $"{field} needs a non-negative numerator and a positive denominator.");
     }
@@ -137,6 +203,7 @@ public static class MissionPackValidator
             var jobField = $"{field} job '{job.Id}'";
             RequireReference(routes, job.RouteId, $"{jobField} route");
             var challenge = RequireReference(challenges, job.ChallengeId, $"{jobField} challenge");
+            Require(!challenge.PracticeOnly, $"{jobField} must start with a repair question.");
             Require(repairTargets.Add(job.RouteId), $"{field} has multiple repair jobs for route '{job.RouteId}'.");
             Require(job.RepairCost.ToTimber().Quarters > 0, $"{jobField} repair cost must be positive.");
             Require(job.RepairCost.EqualsAmount(challenge.Answer.Expected),

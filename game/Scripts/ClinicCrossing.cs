@@ -27,7 +27,19 @@ public partial class ClinicCrossing : Control
 		var hintButton = panel.GetNode<Button>("HintButton");
 		var hintPanel = panel.GetNode<VBoxContainer>("HintPanel");
 		var numberLine = hintPanel.GetNode<Label>("NumberLine");
+		var measurementHint = hintPanel.GetNode<VBoxContainer>("MeasurementHint");
+		var measurementStrip = measurementHint.GetNode<HBoxContainer>("MeasurementStrip");
+		var measurementCaption = measurementHint.GetNode<Label>("MeasurementCaption");
+		var ratioTable = hintPanel.GetNode<GridContainer>("RatioTable");
 		var hintText = hintPanel.GetNode<Label>("HintText");
+		var exactAnswer = panel.GetNode<HBoxContainer>("ExactAnswer");
+		var numeratorInput = exactAnswer.GetNode<LineEdit>("Numerator");
+		var denominatorInput = exactAnswer.GetNode<LineEdit>("Denominator");
+		var answerUnit = exactAnswer.GetNode<Label>("Unit");
+		var submitExact = exactAnswer.GetNode<Button>("SubmitExact");
+		var practiceOffer = panel.GetNode<VBoxContainer>("PracticeOffer");
+		var practiceButton = practiceOffer.GetNode<Button>("PracticeActions/PracticeButton");
+		var keepTryingButton = practiceOffer.GetNode<Button>("PracticeActions/KeepTryingButton");
 		var back = panel.GetNode<Button>("BackButton");
 		var confirmRepair = panel.GetNode<Button>("ConfirmRepairButton");
 		var timberLabel = content.GetNode<Label>("StockStrip/Timber");
@@ -250,25 +262,54 @@ public partial class ClinicCrossing : Control
 		void RefreshQuestionResult(ClinicChallengeSnapshot job)
 		{
 			var challenge = mission.GetChallenge(job);
-			feedback.Text = "";
-
-			if (job.IsSolved)
-			{
-				feedback.Text = challenge.SuccessFeedback;
-			}
-			else if (job.SubmittedChoices.Length > 0)
-			{
-				feedback.Text = challenge.Answer.Options[job.SubmittedChoices[^1]].Feedback
-					?? challenge.RetryFeedback;
-			}
-
-			hintButton.Visible = !job.IsSolved && !string.IsNullOrWhiteSpace(challenge.Hint);
-			hintPanel.Visible = job.UsedHint;
+			var canAnswer = !job.IsSolved && job.PendingPracticeId is null;
+			feedback.Text = mission.GetQuestionFeedback(job);
+			practiceOffer.Visible = job.PendingPracticeId is not null;
+			hintButton.Visible = canAnswer && !job.HintIsVisible && !string.IsNullOrWhiteSpace(challenge.Hint);
+			hintPanel.Visible = job.HintIsVisible;
 			confirmRepair.Visible = job.IsSolved;
+			numeratorInput.Editable = canAnswer;
+			denominatorInput.Editable = canAnswer;
+			submitExact.Disabled = !canAnswer;
 
 			foreach (var answer in answers)
 			{
-				answer.Disabled = job.IsSolved;
+				answer.Disabled = !canAnswer;
+			}
+		}
+
+		void RenderHint(PackVisualModel? visual)
+		{
+			numberLine.Hide();
+			measurementHint.Hide();
+			ratioTable.Hide();
+			ClearVisual(measurementStrip);
+			ClearVisual(ratioTable);
+
+			switch (visual?.Type)
+			{
+				case "number_line":
+					numberLine.Text = FormatNumberLine(visual.Step!, visual.Jumps!);
+					numberLine.Show();
+					break;
+				case "measurement_strip":
+					measurementCaption.Text = RenderMeasurementStrip(measurementStrip, visual);
+					measurementHint.Show();
+					break;
+				case "ratio_table":
+					foreach (var label in visual.ColumnLabels!)
+					{
+						ratioTable.AddChild(new Label { Text = label });
+					}
+					foreach (var row in visual.Rows!)
+					{
+						foreach (var cell in row)
+						{
+							ratioTable.AddChild(new Label { Text = cell });
+						}
+					}
+					ratioTable.Show();
+					break;
 			}
 		}
 
@@ -276,17 +317,18 @@ public partial class ClinicCrossing : Control
 		{
 			selectedCrossing = job.Crossing;
 			var challenge = mission.GetChallenge(job);
-			question.Text = challenge.Prompt;
+			question.Text = job.Phase == ClinicQuestionPhase.Practice
+				? $"Practice question\n{challenge.Prompt}" : challenge.Prompt;
 			hintText.Text = challenge.Hint ?? "";
-			numberLine.Visible = challenge.VisualModel is not null;
-			if (challenge.VisualModel is { } visual)
-			{
-				numberLine.Text = FormatNumberLine(visual);
-			}
+			RenderHint(challenge.VisualModel);
+			exactAnswer.Visible = challenge.Answer.Type == PackAnswer.ExactFraction;
+			numeratorInput.Clear();
+			denominatorInput.Clear();
+			answerUnit.Text = challenge.Answer.Expected.Unit;
 
 			for (int i = 0; i < answers.Length; i++)
 			{
-				answers[i].Visible = i < challenge.Answer.Options.Length;
+				answers[i].Visible = !exactAnswer.Visible && i < challenge.Answer.Options.Length;
 				if (answers[i].Visible)
 				{
 					var value = challenge.Answer.Options[i].Value;
@@ -301,16 +343,29 @@ public partial class ClinicCrossing : Control
 			cart.Disabled = true;
 			startRepair.Disabled = true;
 
-			var focusTarget = job.IsSolved ? confirmRepair : answers[0];
+			Control focusTarget = exactAnswer.Visible ? numeratorInput : answers[0];
+			if (job.IsSolved)
+			{
+				focusTarget = confirmRepair;
+			}
+			else if (job.PendingPracticeId is not null)
+			{
+				focusTarget = practiceButton;
+			}
 			FocusWhenReady(focusTarget);
 		}
 
-		void CheckAnswer(int choice)
+		void SaveAnswer(ClinicChallengeSnapshot job, ClinicChallengeSnapshot? nextJob)
 		{
-			if (activeJob is not { } job || job.Crossing != selectedCrossing ||
-				mission.SubmitAnswer(job, choice) is not { } nextJob ||
-				!TrySaveProgress(mission, repairOutcome, nextJob))
+			if (nextJob is null || !TrySaveProgress(mission, repairOutcome, nextJob))
 			{
+				return;
+			}
+
+			if (nextJob.Phase != job.Phase || nextJob.ChallengeId != job.ChallengeId ||
+				(job.PendingPracticeId is not null && nextJob.PendingPracticeId is null))
+			{
+				ShowChallenge(nextJob);
 				return;
 			}
 
@@ -318,6 +373,50 @@ public partial class ClinicCrossing : Control
 			if (nextJob.IsSolved)
 			{
 				confirmRepair.GrabFocus();
+			}
+			else if (nextJob.PendingPracticeId is not null)
+			{
+				practiceButton.GrabFocus();
+			}
+		}
+
+		void CheckAnswer(int choice)
+		{
+			if (activeJob is { } job && job.Crossing == selectedCrossing)
+			{
+				SaveAnswer(job, mission.SubmitAnswer(job, choice));
+			}
+		}
+
+		void CheckExactAnswer()
+		{
+			if (activeJob is not { IsSolved: false, PendingPracticeId: null } job || job.Crossing != selectedCrossing)
+			{
+				return;
+			}
+
+			if (!int.TryParse(numeratorInput.Text, out var numerator))
+			{
+				feedback.Text = "Enter a whole number for the numerator.";
+				numeratorInput.GrabFocus();
+				return;
+			}
+
+			if (!int.TryParse(denominatorInput.Text, out var denominator) || denominator == 0)
+			{
+				feedback.Text = "Enter a nonzero whole number for the denominator.";
+				denominatorInput.GrabFocus();
+				return;
+			}
+
+			SaveAnswer(job, mission.SubmitExactAnswer(job, numerator, denominator));
+		}
+
+		void ChoosePractice(bool accept)
+		{
+			if (activeJob is { } job)
+			{
+				SaveAnswer(job, mission.DecidePractice(job, accept));
 			}
 		}
 
@@ -346,6 +445,11 @@ public partial class ClinicCrossing : Control
 		answers[0].Pressed += () => CheckAnswer(0);
 		answers[1].Pressed += () => CheckAnswer(1);
 		answers[2].Pressed += () => CheckAnswer(2);
+		submitExact.Pressed += CheckExactAnswer;
+		numeratorInput.TextSubmitted += _ => denominatorInput.GrabFocus();
+		denominatorInput.TextSubmitted += _ => CheckExactAnswer();
+		practiceButton.Pressed += () => ChoosePractice(true);
+		keepTryingButton.Pressed += () => ChoosePractice(false);
 
 		void CloseChallenge()
 		{
@@ -498,29 +602,76 @@ public partial class ClinicCrossing : Control
 		FocusWhenReady(initialFocus);
 	}
 
-	private static void FocusWhenReady(Button button)
+	private static void FocusWhenReady(Control control)
 	{
 		Callable.From(() =>
 		{
-			if (IsInstanceValid(button) && button.IsVisibleInTree() && !button.Disabled)
+			if (IsInstanceValid(control) && control.IsVisibleInTree() && control is not BaseButton { Disabled: true })
 			{
-				button.GrabFocus();
+				control.GrabFocus();
 			}
 		}).CallDeferred();
 	}
 
-	private static string FormatNumberLine(PackNumberLine visual)
+	private static void ClearVisual(Container container)
 	{
-		var step = visual.Step.ToTimber().Quarters;
+		foreach (var child in container.GetChildren())
+		{
+			container.RemoveChild(child);
+			child.QueueFree();
+		}
+	}
+
+	private static string RenderMeasurementStrip(HBoxContainer strip, PackVisualModel visual)
+	{
+		int segments = visual.Segments.GetValueOrDefault();
+		int marked = visual.HighlightedSegments.GetValueOrDefault();
+		if (segments <= 24)
+		{
+			for (int index = 0; index < segments; index++)
+			{
+				AddPart(1, index < marked);
+			}
+		}
+		else
+		{
+			AddPart(marked, true);
+			AddPart(segments - marked, false);
+		}
+
+		int step = visual.Step!.ToTimber().Quarters;
+		var used = TimberLengthText.Format(new TimberLength(marked * step));
+		var remaining = TimberLengthText.Format(new TimberLength((segments - marked) * step));
+		return $"{used} marked · {remaining} remaining";
+
+		void AddPart(int size, bool highlighted)
+		{
+			if (size > 0)
+			{
+				strip.AddChild(new ColorRect
+				{
+					Color = highlighted ? Colors.CadetBlue : Colors.DimGray,
+					CustomMinimumSize = new Vector2(0, 20),
+					SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+					SizeFlagsStretchRatio = size,
+					MouseFilter = Control.MouseFilterEnum.Ignore
+				});
+			}
+		}
+	}
+
+	private static string FormatNumberLine(PackFraction lengthStep, int[] lengths)
+	{
+		var step = lengthStep.ToTimber().Quarters;
 		var ends = new System.Collections.Generic.List<string> { "0" };
 		int position = 0;
-		foreach (var jump in visual.Jumps)
+		foreach (var jump in lengths)
 		{
 			position += jump * step;
 			ends.Add(TimberLengthText.FormatValue(new TimberLength(position)));
 		}
 
-		int tickCount = visual.Jumps.Sum();
+		int tickCount = lengths.Sum();
 		var jumps = string.Join(" → ", ends) + " m";
 		if (tickCount > 24)
 		{

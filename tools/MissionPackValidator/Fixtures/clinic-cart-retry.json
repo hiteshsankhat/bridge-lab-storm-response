@@ -1,0 +1,34 @@
+{
+  "id": "clinic-cart-retry",
+  "mission_id": "clinic-crossing",
+  "steps": [
+    { "action": "start_repair", "job_id": "repair-cart-crossing" },
+    { "action": "submit_answer", "choice_id": "six-quarters" },
+    { "action": "submit_answer", "choice_id": "two-quarters" },
+    { "action": "request_hint" },
+    {
+      "action": "assert_question",
+      "question": {
+        "challenge_id": "clinic-cart-equivalence-01", "phase": "Main",
+        "outcome": "Incomplete", "submission_count": 2, "hint_visible": true
+      }
+    },
+    { "action": "submit_answer", "choice_id": "eight-quarters" },
+    {
+      "action": "assert_question",
+      "question": {
+        "challenge_id": "clinic-cart-equivalence-01", "phase": "Main",
+        "outcome": "Supported", "submission_count": 3, "hint_visible": true
+      }
+    },
+    { "action": "confirm_repair" },
+    { "action": "deliver", "route_id": "cart-crossing", "crates": 2 }
+  ],
+  "expected": {
+    "timber_quarters": 0,
+    "depot_crates": 0,
+    "clinic_crates": 2,
+    "delivery_trips": 1,
+    "open_route_ids": ["cart-crossing"]
+  }
+}

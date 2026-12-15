@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,6 +35,8 @@ public sealed class ClinicBoardDefinition
     private readonly string[] _tiles;
     private readonly Dictionary<CrossingId, ClinicRouteDefinition> _routes;
     private readonly Dictionary<string, int> _objectiveTargets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PackSkill> _skills;
+    private readonly PackChallenge[] _challenges;
 
     public MissionPackReference PackReference { get; }
     public int MissionVersion { get; }
@@ -66,6 +69,8 @@ public sealed class ClinicBoardDefinition
         var jobs = mission.Jobs.ToDictionary(job => job.Id);
         var jobsByRoute = mission.Jobs.ToDictionary(job => job.RouteId);
         var challenges = pack.Challenges.ToDictionary(challenge => challenge.Id);
+        _skills = pack.Skills.ToDictionary(skill => skill.Id);
+        _challenges = pack.Challenges.OrderBy(challenge => challenge.Id, StringComparer.Ordinal).ToArray();
         var routes = Array.ConvertAll(mission.Routes, route =>
         {
             var id = ToCrossingId(route.Id);
@@ -112,6 +117,16 @@ public sealed class ClinicBoardDefinition
             return _objectiveTargets[id] = target;
         }
     }
+
+    internal PackChallenge? FindPrerequisiteQuestion(PackChallenge original) =>
+        Array.Find(_challenges, challenge => challenge.PracticeOnly &&
+            _skills[original.SkillId].PrerequisiteIds.Contains(challenge.SkillId));
+
+    internal PackChallenge FindRetryQuestion(PackChallenge original) =>
+        original.VariantGroupId is null
+            ? original
+            : Array.Find(_challenges, challenge => challenge.Id != original.Id &&
+                challenge.VariantGroupId == original.VariantGroupId) ?? original;
 
     private static CrossingId ToCrossingId(string id) => id switch
     {

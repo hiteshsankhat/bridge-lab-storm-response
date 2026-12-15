@@ -1,0 +1,405 @@
+{
+  "id": "bridge-lab-core",
+  "version": 2,
+  "schema_version": 1,
+  "skills": [
+    {
+      "id": "equivalent_fractions",
+      "prerequisite_ids": []
+    },
+    {
+      "id": "fraction_addition",
+      "prerequisite_ids": [
+        "equivalent_fractions"
+      ]
+    },
+    {
+      "id": "fraction_subtraction",
+      "prerequisite_ids": [
+        "fraction_addition"
+      ]
+    },
+    {
+      "id": "unit_rates",
+      "prerequisite_ids": [
+        "equivalent_fractions"
+      ]
+    },
+    {
+      "id": "scaling_ratios",
+      "prerequisite_ids": [
+        "unit_rates"
+      ]
+    }
+  ],
+  "challenges": [
+    {
+      "id": "clinic-footbridge-add-01",
+      "skill_id": "fraction_addition",
+      "prompt": "Two planks each measure ¾ m. How long are they together?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "six-quarters",
+        "expected": {
+          "numerator": 3,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "six-eighths",
+            "value": {
+              "numerator": 6,
+              "denominator": 8,
+              "unit": "m"
+            },
+            "feedback": "Both planks are measured in quarters. Add 3 + 3 and keep the denominator 4.",
+            "misconception_id": "add_denominators"
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Each plank has three quarters. Count the quarters in both planks and try again.",
+      "success_feedback": "Correct. Six quarters equal 1½ m.",
+      "hint": "Each plank adds three quarter-metre steps. Count both jumps to find the total.",
+      "visual_model": {
+        "type": "number_line",
+        "step": {
+          "numerator": 1,
+          "denominator": 4,
+          "unit": "m"
+        },
+        "jumps": [
+          3,
+          3
+        ]
+      },
+      "variant_group_id": "footbridge-six-quarters"
+    },
+    {
+      "id": "clinic-cart-equivalence-01",
+      "skill_id": "equivalent_fractions",
+      "prompt": "Which fraction is equivalent to 2 m?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "eight-quarters",
+        "expected": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "six-quarters",
+            "value": {
+              "numerator": 6,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "eight-quarters",
+            "value": {
+              "numerator": 8,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "two-quarters",
+            "value": {
+              "numerator": 2,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "One metre contains four quarters. How many quarters are in two metres?",
+      "success_feedback": "Correct. Eight quarters equal 2 m.",
+      "hint": "One metre is four quarter-metre pieces. Double both columns to see the amount for two metres.",
+      "visual_model": {
+        "type": "ratio_table",
+        "column_labels": [
+          "Metres",
+          "Quarter-metre pieces"
+        ],
+        "rows": [
+          [
+            "1",
+            "4"
+          ],
+          [
+            "2",
+            "8"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "clinic-practice-equivalence-01",
+      "skill_id": "equivalent_fractions",
+      "practice_only": true,
+      "prompt": "Which fraction of a metre equals ½ m?",
+      "answer": {
+        "type": "multiple_choice",
+        "correct_option_id": "two-quarters",
+        "expected": {
+          "numerator": 1,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": [
+          {
+            "id": "one-quarter",
+            "value": {
+              "numerator": 1,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "two-quarters",
+            "value": {
+              "numerator": 2,
+              "denominator": 4,
+              "unit": "m"
+            }
+          },
+          {
+            "id": "three-quarters",
+            "value": {
+              "numerator": 3,
+              "denominator": 4,
+              "unit": "m"
+            }
+          }
+        ]
+      },
+      "retry_feedback": "Think of a metre divided into four equal pieces. How many pieces cover half?",
+      "success_feedback": "Correct. Two quarters cover half a metre."
+    },
+    {
+      "id": "clinic-footbridge-add-02",
+      "skill_id": "fraction_addition",
+      "variant_group_id": "footbridge-six-quarters",
+      "prompt": "One plank is 1 m and another is ½ m. Enter their total length as a fraction of a metre.",
+      "answer": {
+        "type": "exact_fraction",
+        "correct_option_id": null,
+        "expected": {
+          "numerator": 3,
+          "denominator": 2,
+          "unit": "m"
+        },
+        "options": []
+      },
+      "retry_feedback": "One metre is four quarters, and half a metre is two more quarters.",
+      "success_feedback": "Correct. The planks together measure 1½ m.",
+      "hint": "The strip shows the 2 m timber stock. Count four quarter-metre segments for the first plank and two more for the second.",
+      "visual_model": {
+        "type": "measurement_strip",
+        "step": {
+          "numerator": 1,
+          "denominator": 4,
+          "unit": "m"
+        },
+        "segments": 8,
+        "highlighted_segments": 6
+      }
+    }
+  ],
+  "missions": [
+    {
+      "id": "clinic-crossing",
+      "version": 1,
+      "title": "Clinic Crossing",
+      "briefing": "Repair a crossing and deliver 2 crates to the clinic",
+      "width": 7,
+      "height": 5,
+      "tiles": [
+        "...~...",
+        "...~...",
+        "...~...",
+        "...~...",
+        "...~..."
+      ],
+      "sites": [
+        {
+          "id": "depot",
+          "position": {
+            "x": 0,
+            "y": 2
+          }
+        },
+        {
+          "id": "clinic",
+          "position": {
+            "x": 6,
+            "y": 2
+          }
+        }
+      ],
+      "routes": [
+        {
+          "id": "footbridge",
+          "name": "Footbridge",
+          "from": "depot",
+          "to": "clinic",
+          "capacity": 1,
+          "initial_status": "blocked",
+          "crossing_cell": {
+            "x": 3,
+            "y": 2
+          },
+          "cells": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 1,
+              "y": 2
+            },
+            {
+              "x": 2,
+              "y": 2
+            },
+            {
+              "x": 3,
+              "y": 2
+            },
+            {
+              "x": 4,
+              "y": 2
+            },
+            {
+              "x": 5,
+              "y": 2
+            },
+            {
+              "x": 6,
+              "y": 2
+            }
+          ]
+        },
+        {
+          "id": "cart-crossing",
+          "name": "Cart crossing",
+          "from": "depot",
+          "to": "clinic",
+          "capacity": 2,
+          "initial_status": "blocked",
+          "crossing_cell": {
+            "x": 3,
+            "y": 4
+          },
+          "cells": [
+            {
+              "x": 0,
+              "y": 2
+            },
+            {
+              "x": 0,
+              "y": 3
+            },
+            {
+              "x": 0,
+              "y": 4
+            },
+            {
+              "x": 1,
+              "y": 4
+            },
+            {
+              "x": 2,
+              "y": 4
+            },
+            {
+              "x": 3,
+              "y": 4
+            },
+            {
+              "x": 4,
+              "y": 4
+            },
+            {
+              "x": 5,
+              "y": 4
+            },
+            {
+              "x": 6,
+              "y": 4
+            },
+            {
+              "x": 6,
+              "y": 3
+            },
+            {
+              "x": 6,
+              "y": 2
+            }
+          ]
+        }
+      ],
+      "jobs": [
+        {
+          "id": "repair-footbridge",
+          "route_id": "footbridge",
+          "repair_cost": {
+            "numerator": 3,
+            "denominator": 2,
+            "unit": "m"
+          },
+          "challenge_id": "clinic-footbridge-add-01",
+          "prerequisite_ids": []
+        },
+        {
+          "id": "repair-cart-crossing",
+          "route_id": "cart-crossing",
+          "repair_cost": {
+            "numerator": 2,
+            "denominator": 1,
+            "unit": "m"
+          },
+          "challenge_id": "clinic-cart-equivalence-01",
+          "prerequisite_ids": []
+        }
+      ],
+      "objectives": [
+        {
+          "id": "clinic-resupplied",
+          "kind": "deliver_crates",
+          "required": true,
+          "site_id": "clinic",
+          "crates": 2,
+          "prerequisite_ids": []
+        }
+      ],
+      "initial_stock": {
+        "timber": {
+          "numerator": 2,
+          "denominator": 1,
+          "unit": "m"
+        },
+        "depot_crates": 2,
+        "clinic_crates": 0
+      }
+    }
+  ]
+}

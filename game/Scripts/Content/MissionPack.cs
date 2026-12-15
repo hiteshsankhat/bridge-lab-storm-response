@@ -12,16 +12,28 @@ public sealed record PackSkill(string Id, string[] PrerequisiteIds);
 public sealed record PackChallenge(
     string Id, string SkillId, string Prompt,
     PackAnswer Answer, string RetryFeedback, string SuccessFeedback,
-    string? Hint = null, PackNumberLine? VisualModel = null);
+    string? Hint = null, PackVisualModel? VisualModel = null,
+    string? VariantGroupId = null, bool PracticeOnly = false);
 
-public sealed record PackAnswer(string Type, string CorrectOptionId, PackFraction Expected, PackOption[] Options)
+public sealed record PackAnswer(string Type, string? CorrectOptionId, PackFraction Expected, PackOption[] Options)
 {
+    public const string MultipleChoice = "multiple_choice";
+    public const string ExactFraction = "exact_fraction";
+
     public int CorrectIndex => Array.FindIndex(Options, option => option.Id == CorrectOptionId);
+
+    public bool MatchesFraction(int numerator, int denominator) =>
+        Type == ExactFraction &&
+        Expected.EqualsAmount(new PackFraction(numerator, denominator, Expected.Unit));
 }
 
-public sealed record PackOption(string Id, PackFraction Value, string? Feedback = null);
+public sealed record PackOption(
+    string Id, PackFraction Value, string? Feedback = null, string? MisconceptionId = null);
 
-public sealed record PackNumberLine(string Type, PackFraction Step, int[] Jumps);
+public sealed record PackVisualModel(
+    string Type, PackFraction? Step = null, int[]? Jumps = null,
+    int? Segments = null, int? HighlightedSegments = null,
+    string[]? ColumnLabels = null, string[][]? Rows = null);
 
 public sealed record PackFraction(int Numerator, int Denominator, string Unit)
 {
@@ -38,7 +50,8 @@ public sealed record PackFraction(int Numerator, int Denominator, string Unit)
     }
 
     public bool EqualsAmount(PackFraction other) =>
-        Unit == other.Unit && (long)Numerator * other.Denominator == (long)other.Numerator * Denominator;
+        Denominator != 0 && other.Denominator != 0 && Unit == other.Unit &&
+        (long)Numerator * other.Denominator == (long)other.Numerator * Denominator;
 }
 
 public sealed record PackMission(
