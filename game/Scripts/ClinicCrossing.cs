@@ -37,7 +37,7 @@ public partial class ClinicCrossing : Control
 		var restartButton = content.GetNode<Button>("RestartButton");
 		var depotLabel = content.GetNode<Label>("StockStrip/Depot");
 		var clinicLabel = content.GetNode<Label>("StockStrip/Clinic");
-		var goalLabel = content.GetNode<Label>("Goal");
+		var actionStatus = content.GetNode<Label>("ActionStatus");
 		var debrief = GetNode<VBoxContainer>("Page/DebriefPanel");
 		var debriefSummary = debrief.GetNode<Label>("DebriefSummary");
 		var replayButton = debrief.GetNode<Button>("ReplayButton");
@@ -105,6 +105,12 @@ public partial class ClinicCrossing : Control
 			clinicLabel.Text = $"Clinic {mission.ClinicCrates} / {ClinicMissionState.RequiredCrates}";
 		}
 
+		void ShowActionStatus(string message)
+		{
+			actionStatus.Text = message;
+			actionStatus.Visible = message.Length > 0;
+		}
+
 		bool TrySaveProgress(
 			ClinicMissionState nextMission,
 			string outcome,
@@ -125,7 +131,7 @@ public partial class ClinicCrossing : Control
 			}
 			catch (SqliteException error)
 			{
-				goalLabel.Text = "Could not save progress. Try again.";
+				ShowActionStatus("Could not save progress. Try again.");
 				GD.PushError(error.Message);
 				return false;
 			}
@@ -134,7 +140,7 @@ public partial class ClinicCrossing : Control
 			repairOutcome = outcome;
 			activeJob = activeChallenge;
 			closedJobs = nextHistory;
-			goalLabel.Text = "Deliver 2 crates to the clinic";
+			ShowActionStatus("");
 			return true;
 		}
 
@@ -167,13 +173,19 @@ public partial class ClinicCrossing : Control
 						$"Repair cost  {FormatTimber(crossing.RepairCost)}\n" +
 						$"Capacity  {crossing.Capacity} {cargo} per trip";
 
-			var canRepair = mission.CanRepair(id);
-			if (!isOpen && !canRepair)
+			var repairRejection = mission.GetRepairRejection(id);
+			if (!isOpen && repairRejection is not null)
 			{
-				details.Text += "\nNot enough timber to repair.";
+				details.Text += $"\n{repairRejection}";
 			}
 
-			startRepair.Disabled = !canRepair;
+			var deliveryRejection = mission.GetDeliveryRejection(id, 1);
+			if (deliveryRejection is not null)
+			{
+				details.Text += $"\n{deliveryRejection}";
+			}
+
+			startRepair.Disabled = repairRejection is not null || activeJob is not null;
 			var deliveryAmount = GetDeliveryAmount();
 			deliverButton.Visible = deliveryAmount > 0;
 			deliverButton.Text = deliveryAmount == 1
@@ -184,6 +196,7 @@ public partial class ClinicCrossing : Control
 		void SelectCrossing(RepairQuestion repairQuestion)
 		{
 			selectedQuestion = repairQuestion;
+			ShowActionStatus("");
 			RefreshCrossing();
 		}
 
@@ -268,14 +281,15 @@ public partial class ClinicCrossing : Control
 
 		startRepair.Pressed += () =>
 		{
-			if (activeJob is not null || !mission.CanRepair(selectedQuestion.Crossing))
+			var challenge = mission.TryStartRepairJob(
+				selectedQuestion.Crossing, activeJob, Guid.NewGuid().ToString("N"),
+				out var rejection);
+			if (challenge is null)
 			{
+				ShowActionStatus(rejection ?? "Could not start the repair.");
 				return;
 			}
 
-			var challenge = new ClinicChallengeSnapshot(
-				selectedQuestion.Crossing, [], UsedHint: false, IsSolved: false,
-				JobRunId: Guid.NewGuid().ToString("N"));
 			if (!TrySaveProgress(mission, repairOutcome, challenge))
 			{
 				return;
@@ -339,12 +353,19 @@ public partial class ClinicCrossing : Control
 			if (activeJob is not { IsSolved: true } job ||
 				job.Crossing != selectedQuestion.Crossing)
 			{
+				ShowActionStatus("Solve this crossing's question before confirming the repair.");
 				return;
 			}
 
 			var nextMission = ClinicMissionState.FromSnapshot(mission.CreateSnapshot());
-			if (!nextMission.TryRepair(job.Crossing) ||
-				!TryCloseJob(nextMission, job, repairCommitted: true))
+			if (!nextMission.TryRepair(job.Crossing))
+			{
+				ShowActionStatus(nextMission.GetRepairRejection(job.Crossing)
+					?? "Could not repair this crossing.");
+				return;
+			}
+
+			if (!TryCloseJob(nextMission, job, repairCommitted: true))
 			{
 				return;
 			}
@@ -361,12 +382,21 @@ public partial class ClinicCrossing : Control
 		{
 			if (panel.Visible)
 			{
+				ShowActionStatus("Close the repair question before delivering supplies.");
 				return;
 			}
 
+			var crossing = selectedQuestion.Crossing;
+			var crates = mission.GetDeliveryAmount(crossing);
 			var nextMission = ClinicMissionState.FromSnapshot(mission.CreateSnapshot());
-			if (!nextMission.TryDeliver(selectedQuestion.Crossing) ||
-				!TrySaveProgress(nextMission, repairOutcome))
+			if (!nextMission.TryDeliver(crossing, crates))
+			{
+				ShowActionStatus(nextMission.GetDeliveryRejection(crossing, crates)
+					?? "Could not deliver supplies.");
+				return;
+			}
+
+			if (!TrySaveProgress(nextMission, repairOutcome))
 			{
 				return;
 			}

@@ -101,6 +101,10 @@ text = "Deliver supplies"
 layout_mode = 2
 text = "Restart mission"
 
+[node name="ActionStatus" type="Label" parent="Page/BoardScroll/Content"]
+visible = false
+layout_mode = 2
+
 [node name="ChallengePanel" type="VBoxContainer" parent="Page/BoardScroll/Content" unique_id=1630312647]
 layout_mode = 2
 

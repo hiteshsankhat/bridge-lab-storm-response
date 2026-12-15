@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -22,15 +23,32 @@ public sealed class ClinicMissionState
     public int TimberQuarters => Timber.Quarters;
 
     public bool CanCarryCargo(
+        CrossingId crossing, ClinicSiteId from, ClinicSiteId to, int crates) =>
+        GetCargoRejection(crossing, from, to, crates) is null;
+
+    private string? GetCargoRejection(
         CrossingId crossing, ClinicSiteId from, ClinicSiteId to, int crates)
     {
-        if (crates <= 0 || !IsOpen(crossing))
+        if (!IsOpen(crossing))
         {
-            return false;
+            return "Repair this crossing before delivering supplies.";
         }
 
         var route = GetCrossing(crossing);
-        return route.From == from && route.To == to && crates <= route.Capacity;
+        if (route.From != from || route.To != to)
+        {
+            return "This route does not connect the selected sites.";
+        }
+
+        if (crates <= 0)
+        {
+            return "Choose at least one crate.";
+        }
+
+        var unit = route.Capacity == 1 ? "crate" : "crates";
+        return crates > route.Capacity
+            ? $"This crossing carries at most {route.Capacity} {unit} per trip."
+            : null;
     }
 
     public CrossingId? FindOpenRoute(ClinicSiteId from, ClinicSiteId to, int crates)
@@ -61,10 +79,38 @@ public sealed class ClinicMissionState
     public bool TryDeliver(CrossingId crossing) =>
         TryDeliver(crossing, GetDeliveryAmount(crossing));
 
+    public string? GetDeliveryRejection(CrossingId crossing, int crates)
+    {
+        if (IsComplete)
+        {
+            return "The clinic has already received both crates.";
+        }
+
+        if (DepotCrates == 0)
+        {
+            return "The depot has no crates left.";
+        }
+
+        var rejection = GetCargoRejection(
+            crossing, ClinicSiteId.Depot, ClinicSiteId.Clinic, crates);
+        if (rejection is not null)
+        {
+            return rejection;
+        }
+
+        if (crates > DepotCrates)
+        {
+            return "The depot has fewer crates than this delivery requires.";
+        }
+
+        return crates > RequiredCrates - ClinicCrates
+            ? "The clinic needs fewer crates than this delivery would send."
+            : null;
+    }
+
     public bool TryDeliver(CrossingId crossing, int crates)
     {
-        if (!CanCarryCargo(crossing, ClinicSiteId.Depot, ClinicSiteId.Clinic, crates) ||
-            crates > DepotCrates || crates > RequiredCrates - ClinicCrates)
+        if (GetDeliveryRejection(crossing, crates) is not null)
         {
             return false;
         }
@@ -80,8 +126,39 @@ public sealed class ClinicMissionState
 
     public bool IsOpen(CrossingId crossing) => _openCrossings.Contains(crossing);
 
+    public string? GetRepairRejection(CrossingId crossing)
+    {
+        if (IsOpen(crossing))
+        {
+            return "This crossing is already repaired.";
+        }
+
+        return TimberQuarters < GetCrossing(crossing).RepairCost.Quarters
+            ? "There is not enough timber to repair this crossing."
+            : null;
+    }
+
     public bool CanRepair(CrossingId crossing) =>
-        !IsOpen(crossing) && TimberQuarters >= GetCrossing(crossing).RepairCost.Quarters;
+        GetRepairRejection(crossing) is null;
+
+    public ClinicChallengeSnapshot? TryStartRepairJob(
+        CrossingId crossing,
+        ClinicChallengeSnapshot? activeJob,
+        string jobRunId,
+        out string? rejection)
+    {
+        rejection = activeJob is not null
+            ? "Finish or cancel the current repair question first."
+            : GetRepairRejection(crossing);
+
+        if (rejection is not null)
+        {
+            return null;
+        }
+
+        return new ClinicChallengeSnapshot(
+            crossing, [], UsedHint: false, IsSolved: false, JobRunId: jobRunId);
+    }
 
     public bool TryRepair(CrossingId crossing)
     {
