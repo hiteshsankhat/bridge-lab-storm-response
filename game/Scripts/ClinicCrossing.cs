@@ -162,6 +162,43 @@ public partial class ClinicCrossing : Control
 			RefreshCrossing();
 		}
 
+		void ShowChallenge(ClinicChallengeSnapshot challenge)
+		{
+			var isFootbridge = challenge.Crossing == CrossingId.Footbridge;
+			selectedQuestion = isFootbridge ? footbridgeQuestion : cartQuestion;
+			submittedChoices = challenge.SubmittedChoices;
+			usedHint = challenge.UsedHint;
+			questionSolved = challenge.IsSolved;
+			hadWrongAnswer = Array.Exists(
+				submittedChoices, choice => choice != selectedQuestion.CorrectChoice);
+
+			question.Text = selectedQuestion.Prompt;
+			feedback.Text = hadWrongAnswer ? selectedQuestion.RetryFeedback : "";
+			if (questionSolved)
+			{
+				feedback.Text = selectedQuestion.SuccessFeedback;
+			}
+
+			hintButton.Visible = isFootbridge && !questionSolved;
+			hintPanel.Visible = isFootbridge && usedHint;
+			confirmRepair.Visible = questionSolved;
+
+			for (int i = 0; i < answers.Length; i++)
+			{
+				answers[i].Text = selectedQuestion.Choices[i];
+				answers[i].Disabled = questionSolved;
+			}
+
+			panel.Show();
+			RefreshCrossing();
+			footbridge.Disabled = true;
+			cart.Disabled = true;
+			startRepair.Disabled = true;
+
+			var focusTarget = questionSolved ? confirmRepair : answers[0];
+			Callable.From(() => focusTarget.GrabFocus()).CallDeferred();
+		}
+
 		void CheckAnswer(int choice)
 		{
 			bool isCorrect = choice == selectedQuestion.CorrectChoice;
@@ -205,25 +242,7 @@ public partial class ClinicCrossing : Control
 				return;
 			}
 
-			submittedChoices = challenge.SubmittedChoices;
-			hadWrongAnswer = false;
-			usedHint = false;
-			hintPanel.Hide();
-			hintButton.Visible = ReferenceEquals(selectedQuestion, footbridgeQuestion);
-			question.Text = selectedQuestion.Prompt;
-			feedback.Text = "";
-
-			for (int i = 0; i < answers.Length; i++)
-			{
-				answers[i].Text = selectedQuestion.Choices[i];
-				answers[i].Disabled = false;
-			}
-
-			footbridge.Disabled = true;
-			cart.Disabled = true;
-			startRepair.Disabled = true;
-			panel.Show();
-			answers[0].GrabFocus();
+			ShowChallenge(challenge);
 		};
 
 		answers[0].Pressed += () => CheckAnswer(0);
@@ -337,6 +356,12 @@ public partial class ClinicCrossing : Control
 		replayButton.Pressed += () => GetTree().ReloadCurrentScene();
 
 		RefreshStock();
+		if (saved?.Snapshot.ActiveChallenge is { } activeChallenge)
+		{
+			ShowChallenge(activeChallenge);
+			return;
+		}
+
 		if (saved is not null)
 		{
 			RefreshCrossing();
