@@ -45,16 +45,8 @@ public sealed class ClinicMissionState
         return true;
     }
 
-    public static (string Name, int CostInQuarters, int Capacity) GetCrossing(
-    CrossingId crossing)
-    {
-        return crossing switch
-        {
-            CrossingId.Footbridge => ("Footbridge", 6, 1),
-            CrossingId.CartCrossing => ("Cart crossing", 8, 2),
-            _ => throw new ArgumentOutOfRangeException(nameof(crossing))
-        };
-    }
+    public static ClinicRouteDefinition GetCrossing(CrossingId crossing) =>
+        ClinicBoardDefinition.GetRoute(crossing);
 
     public bool IsOpen(CrossingId crossing) => _openCrossings.Contains(crossing);
 

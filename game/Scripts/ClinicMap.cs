@@ -10,14 +10,7 @@ public partial class ClinicMap : TileMapLayer
 
 	public override void _Ready()
 	{
-		var rows = new[]
-		{
-			"...~...",
-			"...~...",
-			"DooFooC",
-			"o..~..o",
-			"oooKooo"
-		};
+		var rows = ClinicBoardDefinition.BuildRows();
 
 		var colors = new[]
 		{
