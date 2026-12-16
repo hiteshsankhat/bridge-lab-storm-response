@@ -18,96 +18,97 @@ public partial class MissionEditor : Control
     private readonly int[] _selectedRows = new int[6];
     private readonly List<(MissionPack Pack, PackMission Mission)> _sources = [];
     private string[] _draftIds = [];
+    private MenuPage _page = null!;
     private OptionButton _source = null!;
     private OptionButton _draftList = null!;
+    private Button _openSource = null!;
+    private Button _newTemplate = null!;
+    private Button _reopen = null!;
     private OptionButton _sections = null!;
     private OptionButton _tools = null!;
-    private Control _workspace = null!;
-    private Control _actions = null!;
+    private HFlowContainer _library = null!;
+    private Button _libraryToggle = null!;
+    private VBoxContainer _workbench = null!;
     private MissionEditorMap _map = null!;
+    private ScrollContainer _fieldsScroll = null!;
     private VBoxContainer _fields = null!;
-    private Label _status = null!;
+    private PanelContainer _inspectorNotice = null!;
     private Label _fieldError = null!;
-    private Label _heading = null!;
+    private Label _draftTitle = null!;
+    private Label _draftState = null!;
+    private Label _toolHelp = null!;
     private PackMission Mission => _draft!.Mission;
     private Section CurrentSection => (Section)_sections.Selected;
 
     public override void _Ready()
     {
         _store = GodotMissionPacks.DraftStore();
-        var page = new MarginContainer();
-        AddChild(page);
-        page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        foreach (string side in new[] { "left", "top", "right", "bottom" })
-        {
-            page.AddThemeConstantOverride($"margin_{side}", 18);
-        }
-
-        var layout = new VBoxContainer();
-        layout.AddThemeConstantOverride("separation", 8);
-        page.AddChild(layout);
-        _heading = new Label { Text = "Mission Editor" };
-        _heading.AddThemeFontSizeOverride("font_size", 26);
-        layout.AddChild(_heading);
-
-        var sourceRow = new HFlowContainer();
-        layout.AddChild(sourceRow);
-        _source = AddOptions(sourceRow, []);
-        AddButton(sourceRow, "Open as Draft", () => OpenSource(false));
-        AddButton(sourceRow, "New from Template", () => OpenSource(true));
-
-        var draftRow = new HFlowContainer();
-        layout.AddChild(draftRow);
-        _draftList = AddOptions(draftRow, []);
-        AddButton(draftRow, "Reopen Draft", () => Run(() =>
-        {
-            if (_draftList.Selected >= 0)
-            {
-                string id = _draftIds[_draftList.Selected];
-                SaveCurrent();
-                OpenDraft(_store.Load(id));
-            }
-        }));
-        AddButton(draftRow, "Mission selection", () => Run(() =>
+        _page = MenuPage.Mount(this, "Mission Editor", () => Run(() =>
         {
             SaveCurrent();
             GetTree().ChangeSceneToFile(GodotMissionPacks.BriefingPath);
         }));
 
-        var tools = new HBoxContainer();
-        layout.AddChild(tools);
-        _tools = AddOptions(tools, ["Paint Land", "Paint Water", "Place or Move Site", "Draw Route", "Set Crossing Cell"]);
-        _tools.ItemSelected += index => SetTool((Tool)index);
+        BuildLibrary();
+        BuildWorkbench();
 
-        var split = new HSplitContainer { SizeFlagsVertical = SizeFlags.ExpandFill };
-        layout.AddChild(split);
-        _workspace = split;
-
-        var mapScroll = new ScrollContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        split.AddChild(mapScroll);
-        _map = new MissionEditorMap { PaintOnDrag = true };
-        mapScroll.AddChild(_map);
-        _map.CellClicked += cell => Run(() => ApplyMapTool(cell));
-
-        var inspector = new VBoxContainer { CustomMinimumSize = new Vector2(335, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        split.AddChild(inspector);
-        _sections = AddOptions(inspector, ["Mission", "Sites", "Routes", "Jobs", "Objectives", "Challenges"]);
-        _sections.ItemSelected += index => SelectSection((Section)index);
-        _fieldError = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
-        _fieldError.AddThemeColorOverride("font_color", new Color("#ffd38c"));
-        inspector.AddChild(_fieldError);
-        var fieldsScroll = new ScrollContainer
+        Run(() =>
         {
-            SizeFlagsVertical = SizeFlags.ExpandFill, FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
-        };
-        inspector.AddChild(fieldsScroll);
-        _fields = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        fieldsScroll.AddChild(_fields);
+            RefreshSources();
+            RefreshDrafts();
+            if (DraftId is { } id)
+            {
+                OpenDraft(_store.Load(id), saved: true);
+                Message("Returned to the saved draft.");
+            }
+        });
+        if (_draft is null)
+            (_source.Disabled ? _page.Back : _source).GrabFocus();
+    }
+
+    private void BuildLibrary()
+    {
+        _library = new HFlowContainer();
+        _page.Body.AddChild(_library);
+        var published = MenuPage.AddCard(_library, minimumWidth: 302);
+        MenuPage.AddText(published, "Published missions", "SectionTitle");
+        _source = MissionEditorForm.AddOptions(published, []);
+        var sourceActions = new HFlowContainer();
+        published.AddChild(sourceActions);
+        _openSource = AddButton(sourceActions, "Open as Draft", () => OpenSource(false), primary: true);
+        _newTemplate = AddButton(sourceActions, "New from Template", () => OpenSource(true));
+
+        var drafts = MenuPage.AddCard(_library, minimumWidth: 258);
+        MenuPage.AddText(drafts, "Saved drafts", "SectionTitle");
+        _draftList = MissionEditorForm.AddOptions(drafts, []);
+        var draftActions = new HFlowContainer();
+        drafts.AddChild(draftActions);
+        _reopen = AddButton(draftActions, "Reopen Draft", () => Run(() =>
+        {
+            if (_draftList.Selected < 0 || _draftList.Selected >= _draftIds.Length)
+                return;
+
+            string id = _draftIds[_draftList.Selected];
+            SaveCurrent();
+            OpenDraft(_store.Load(id), saved: true);
+        }));
+    }
+
+    private void BuildWorkbench()
+    {
+        _workbench = new VBoxContainer { Visible = false };
+        _page.Body.AddChild(_workbench);
+        var draft = MenuPage.AddCard(_workbench);
+        var draftHeader = new HFlowContainer();
+        draft.AddChild(draftHeader);
+        _draftTitle = MenuPage.AddText(draftHeader, "", "Prompt");
+        _draftTitle.CustomMinimumSize = new Vector2(185, 0);
+        _libraryToggle = AddButton(draftHeader, "Draft library", () => SetLibraryVisible(!_library.Visible));
+        _draftState = MenuPage.AddText(draft, "", "Muted");
 
         var actions = new HFlowContainer();
-        _actions = actions;
-        layout.AddChild(actions);
-        AddButton(actions, "Save Draft", () => Run(() => { SaveCurrent(); Message("Draft saved locally."); }));
+        draft.AddChild(actions);
+        AddButton(actions, "Save Draft", () => Run(() => { SaveCurrent(); Message("Draft saved locally."); }), primary: true);
         AddButton(actions, "Validate", () => Run(() =>
         {
             MissionDraftStore.Validate(_draft!.Pack, GodotMissionPacks.AssetExists);
@@ -124,30 +125,88 @@ public partial class MissionEditor : Control
         {
             SaveCurrent();
             var pack = _store.Publish(_draft!, GodotMissionPacks.BundledVersions(_draft!.Pack.Id), GodotMissionPacks.AssetExists);
-            var path = $"user://Content/{pack.Id}/{pack.Version}.json";
             RefreshSources();
-            Message($"Exported {pack.Id} v{pack.Version} to {path}. Open it from Local Packs.");
+            Message($"Exported {pack.Id} v{pack.Version} to user://Content/{pack.Id}/{pack.Version}.json. Open it from Local Packs.");
         }));
 
-        _status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        layout.AddChild(_status);
-        _workspace.Hide();
-        _actions.Hide();
-        _tools.Disabled = true;
-        Run(() =>
+        var split = new HFlowContainer();
+        _workbench.AddChild(split);
+        BuildMap(split);
+        BuildInspector(split);
+    }
+
+    private void BuildMap(Container split)
+    {
+        var mapPanel = MenuPage.AddCard(split, minimumWidth: 334);
+        mapPanel.GetParent<PanelContainer>().SizeFlagsStretchRatio = 1.35f;
+        var toolbar = new HFlowContainer();
+        mapPanel.AddChild(toolbar);
+        MenuPage.AddText(toolbar, "Mission map", "SectionTitle");
+        _tools = MissionEditorForm.AddOptions(toolbar, ["Paint Land", "Paint Water", "Place or Move Site", "Draw Route", "Set Crossing Cell"]);
+        _tools.CustomMinimumSize = new Vector2(208, 42);
+        _tools.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        _tools.ItemSelected += index => SetTool((Tool)index);
+        _toolHelp = MenuPage.AddText(mapPanel, "", "Muted");
+
+        var frame = MenuPage.AddCard(mapPanel, "MetricCard");
+        var mapScroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 370) };
+        frame.AddChild(mapScroll);
+        var center = new CenterContainer
         {
-            RefreshSources();
-            RefreshDrafts();
-            if (DraftId is { } id)
-            {
-                OpenDraft(_store.Load(id));
-                Message("Returned to the saved draft.");
-            }
-            else
-            {
-                Message("Open a published mission, start from a template, or reopen a saved draft.");
-            }
-        });
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            SizeFlagsVertical = SizeFlags.ExpandFill
+        };
+        mapScroll.AddChild(center);
+        _map = new MissionEditorMap { PaintOnDrag = true };
+        center.AddChild(_map);
+        mapScroll.Resized += () => _map.FitGrid(mapScroll.Size);
+        _map.CellClicked += cell => Run(() => ApplyMapTool(cell));
+        _map.CursorMoved += cell =>
+        {
+            Vector2 offset = _map.GetGlobalRect().Position - mapScroll.GetGlobalRect().Position + cell.Position;
+            var visibleSize = mapScroll.Size;
+            if (mapScroll.GetVScrollBar().Visible)
+                visibleSize.X -= mapScroll.GetVScrollBar().Size.X;
+            if (mapScroll.GetHScrollBar().Visible)
+                visibleSize.Y -= mapScroll.GetHScrollBar().Size.Y;
+            var delta = offset.Min(Vector2.Zero) + (offset + cell.Size - visibleSize).Max(Vector2.Zero);
+            if (delta.X != 0)
+                mapScroll.ScrollHorizontal += Mathf.RoundToInt(delta.X);
+            if (delta.Y != 0)
+                mapScroll.ScrollVertical += Mathf.RoundToInt(delta.Y);
+        };
+        MenuPage.AddText(mapPanel, "Arrow keys move the cursor. Enter applies the tool.", "Muted");
+    }
+
+    private void BuildInspector(Container split)
+    {
+        var inspector = MenuPage.AddCard(split, minimumWidth: 308);
+        MenuPage.AddText(inspector, "Inspector", "SectionTitle");
+        _sections = MissionEditorForm.AddOptions(inspector, ["Mission", "Sites", "Routes", "Jobs", "Objectives", "Challenges"]);
+        _sections.ItemSelected += index => SelectSection((Section)index);
+
+        var notice = MenuPage.AddCard(inspector, "FeedbackCard");
+        _inspectorNotice = notice.GetParent<PanelContainer>();
+        _inspectorNotice.Hide();
+        _fieldError = MenuPage.AddText(notice, "", "FeedbackText");
+
+        _fieldsScroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(0, 400), SizeFlagsVertical = SizeFlags.ExpandFill,
+            FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        inspector.AddChild(_fieldsScroll);
+        _fields = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _fields.AddThemeConstantOverride("separation", 13);
+        _fieldsScroll.AddChild(_fields);
+    }
+
+    private void SetLibraryVisible(bool visible)
+    {
+        _library.Visible = visible;
+        _libraryToggle.Text = visible ? "Hide draft library" : "Draft library";
+        if (visible)
+            _source.GrabFocus();
     }
 
     private void RefreshSources()
@@ -164,7 +223,11 @@ public partial class MissionEditor : Control
         {
             _source.AddItem($"{mission.Title} · {pack.Id} v{pack.Version}");
         }
-        _source.Select(_sources.Count > 0 ? 0 : -1);
+        bool available = _sources.Count > 0;
+        if (!available)
+            _source.AddItem("No published missions available");
+        _source.Select(0);
+        _source.Disabled = _openSource.Disabled = _newTemplate.Disabled = !available;
     }
 
     private void RefreshDrafts()
@@ -184,30 +247,36 @@ public partial class MissionEditor : Control
             }
         }
         int active = Array.IndexOf(_draftIds, _draft?.Id);
-        _draftList.Select(active >= 0 ? active : _draftIds.Length > 0 ? 0 : -1);
+        bool available = _draftIds.Length > 0;
+        if (!available)
+            _draftList.AddItem("No saved drafts yet");
+        _draftList.Select(Math.Max(0, active));
+        _draftList.Disabled = _reopen.Disabled = !available;
     }
 
     private void OpenSource(bool newPack) => Run(() =>
     {
-        if (_source.Selected < 0)
+        if (_source.Selected < 0 || _source.Selected >= _sources.Count)
         {
             return;
         }
         SaveCurrent();
         var (pack, mission) = _sources[_source.Selected];
-        OpenDraft(_store.FromPublished(pack, mission, newPack));
-        Message(newPack ? "New mission draft." : $"Draft opened from {pack.Id} v{pack.Version}.");
+        OpenDraft(_store.FromPublished(pack, mission, newPack), saved: false);
     });
 
-    private void OpenDraft(MissionDraft draft)
+    private void OpenDraft(MissionDraft draft, bool saved)
     {
         _draft = draft;
         Array.Clear(_selectedRows);
-        _workspace.Show();
-        _actions.Show();
-        _tools.Disabled = false;
+        _workbench.Show();
+        SetLibraryVisible(false);
+        _draftState.Text = saved ? "Saved locally" : "Unsaved draft";
+        _tools.Select((int)Tool.Land);
+        SetTool(Tool.Land);
+        Message("");
         SelectSection((Section)Math.Clamp(draft.InspectorTab, 0, _sections.ItemCount - 1));
-        UpdateMap();
+        _libraryToggle.GrabFocus();
     }
 
     private void SaveCurrent()
@@ -216,6 +285,7 @@ public partial class MissionEditor : Control
         {
             _draft = _draft with { InspectorTab = _sections.Selected };
             _store.Save(_draft);
+            _draftState.Text = "Saved locally";
             RefreshDrafts();
         }
     }
@@ -223,13 +293,17 @@ public partial class MissionEditor : Control
     private void SetTool(Tool tool)
     {
         _map.PaintOnDrag = tool is Tool.Land or Tool.Water;
-        switch (tool)
+        _toolHelp.Text = tool switch
         {
-            case Tool.Site: SelectSection(Section.Sites); Message("Select a site, then click a free map cell to move it."); break;
-            case Tool.Route: SelectSection(Section.Routes); Message("Click the origin, then each adjacent cell to the destination."); break;
-            case Tool.Crossing: SelectSection(Section.Routes); Message("Select a route, then click an interior cell on its path."); break;
-            default: Message("Click or drag on the grid to paint. Arrow keys and Enter work when the grid has focus."); break;
-        }
+            Tool.Site => "Select a site, then click a free cell to move it.",
+            Tool.Route => "Click the origin, then each adjacent cell to the destination.",
+            Tool.Crossing => "Select a route, then click an interior cell on its path.",
+            _ => "Click or drag across the grid to paint terrain."
+        };
+        if (tool == Tool.Site)
+            SelectSection(Section.Sites);
+        else if (tool is Tool.Route or Tool.Crossing)
+            SelectSection(Section.Routes);
     }
 
     private void ApplyMapTool(ClinicCell cell)
@@ -336,6 +410,7 @@ public partial class MissionEditor : Control
     {
         _sections.Select((int)section);
         RefreshInspector();
+        _fieldsScroll.ScrollVertical = 0;
         UpdateMap();
     }
 
@@ -350,14 +425,15 @@ public partial class MissionEditor : Control
     private void Changed()
     {
         UpdateMap();
-        Message("Draft edited. Validate or save when ready.");
+        _draftState.Text = "Unsaved changes";
+        Message("");
     }
 
     private void UpdateMap()
     {
         if (_draft is not null)
         {
-            _heading.Text = $"Mission Editor · {Mission.Title}";
+            _draftTitle.Text = string.IsNullOrWhiteSpace(Mission.Title) ? "Untitled mission" : Mission.Title;
             _map.SetMission(Mission, CurrentSection == Section.Sites ? _selectedRows[(int)Section.Sites] : -1,
                 CurrentSection == Section.Routes ? _selectedRows[(int)Section.Routes] : -1);
         }
@@ -847,17 +923,22 @@ public partial class MissionEditor : Control
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or OverflowException)
         {
-            Message(error.Message);
-            if (_draft is not null)
+            if (_draft is not null && FocusValidationError(error.Message))
             {
-                FocusValidationError(error.Message);
+                _page.ShowStatus("");
                 _fieldError.Text = error.Message;
-                _fieldError.Show();
+                _inspectorNotice.Show();
+                _sections.GrabFocus();
+            }
+            else
+            {
+                _inspectorNotice.Hide();
+                _page.ShowStatus(error.Message, warning: true);
             }
         }
     }
 
-    private void FocusValidationError(string message)
+    private bool FocusValidationError(string message)
     {
         if (_draft?.Pack.Missions.FirstOrDefault(item => message.Contains($"mission '{item.Id}'", StringComparison.OrdinalIgnoreCase))
             is { } affectedMission)
@@ -870,16 +951,19 @@ public partial class MissionEditor : Control
             FocusRow(Section.Jobs, "job", Mission.Jobs.Select(job => job.Id), message) ||
             FocusRow(Section.Objectives, "objective", Mission.Objectives.Select(objective => objective.Id), message))
         {
-            return;
+            return true;
         }
         if (message.Contains("objective", StringComparison.OrdinalIgnoreCase))
         {
             SelectSection(Section.Objectives);
+            return true;
         }
         else if (message.Contains("grid", StringComparison.OrdinalIgnoreCase))
         {
             SelectSection(Section.Mission);
+            return true;
         }
+        return false;
     }
 
     private bool FocusRow(Section section, string kind, IEnumerable<string> names, string message)
@@ -896,8 +980,8 @@ public partial class MissionEditor : Control
 
     private void Message(string text)
     {
-        _status.Text = text;
-        _fieldError.Hide();
+        _page.ShowStatus(text);
+        _inspectorNotice.Hide();
     }
 
     private static string NextId(string prefix, IEnumerable<string> ids)
@@ -924,21 +1008,10 @@ public partial class MissionEditor : Control
         return copy;
     }
 
-    private static OptionButton AddOptions(Container parent, IEnumerable<string> labels)
+    private static Button AddButton(Container parent, string name, Action action, bool primary = false)
     {
-        var option = new OptionButton { TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-        foreach (string label in labels)
-        {
-            option.AddItem(label);
-        }
-        parent.AddChild(option);
-        return option;
-    }
-
-    private static void AddButton(Container parent, string name, Action action)
-    {
-        var button = new Button { Text = name };
-        parent.AddChild(button);
+        var button = MenuPage.AddAction(parent, name, primary);
         button.Pressed += action;
+        return button;
     }
 }

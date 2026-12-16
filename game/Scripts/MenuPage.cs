@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using Godot;
 
 public partial class MenuPage : VBoxContainer
@@ -9,14 +10,14 @@ public partial class MenuPage : VBoxContainer
     public VBoxContainer Body => GetNode<VBoxContainer>($"{ContentPath}/Body");
     public Button Back => GetNode<Button>($"{ContentPath}/Toolbar/Back");
 
-    public static MenuPage Mount(Control parent, string title)
+    public static MenuPage Mount(Control parent, string title, Action? goBack = null)
     {
         var page = GD.Load<PackedScene>("res://UI/menu_page.tscn").Instantiate<MenuPage>();
         parent.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         page.GetNode<Label>("Header/Bar/Context").Hide();
         page.GetNode<Label>($"{ContentPath}/Toolbar/Title").Text = title;
         parent.AddChild(page);
-        page.Back.Pressed += () => parent.GetTree().ChangeSceneToFile(GodotMissionPacks.BriefingPath);
+        page.Back.Pressed += goBack ?? (() => parent.GetTree().ChangeSceneToFile(GodotMissionPacks.BriefingPath));
         return page;
     }
 
