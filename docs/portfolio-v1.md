@@ -60,12 +60,12 @@ The integration test runs against Docker PostgreSQL in a disposable schema. It d
 
 ## Capture and release
 
-The [original 35-second demo](demo/portfolio-v1.mp4) shows both Clinic routes and the editor's draft-to-export flow before the desktop UI refresh. The [validation and replay log](demo/validator-and-replay.txt) includes the two recorded Clinic attempts.
+The [67-second desktop walkthrough](demo/portfolio-v1.mp4) shows both Clinic Crossing routes, Keep the Lights On, Island Supply Run, the editor's draft-to-export flow, Local Packs, Mission history, and the learner Classroom with sample data. It was recorded in Godot at 1440 × 900 and includes game audio, English captions, and chapters. The [Clinic Crossing GIF](demo/clinic-crossing.gif) shows the hint, repair, and delivery loop.
+
+The [validation and replay log](demo/validator-and-replay.txt) includes both recorded Clinic routes and the completed attempts for Keep the Lights On and Island Supply Run. The [README screenshot gallery](../README.md#ui-and-screenshots) shows the current screens.
 
 A real-time Godot 4.8 run on the development Mac (Apple M4, Compatibility renderer, 1152 × 720 window) averaged **114.5 FPS** across 2,654 Clinic board frames with a 120 FPS cap. The 95th-percentile frame time was **8.9 ms**. Both desktop exports built locally and the macOS release app passed its startup check.
 
-- Record a Clinic run per route. Footbridge costs 1½ m and takes two trips. Cart crossing costs 2 m and takes one trip.
-- Record a draft title edit, validation, test play, export, and reopening from Local Packs.
-- Capture the output of `tools/validate-content.sh` along with the replay output for the recorded attempt. The replay command and database query are in the [README](../README.md#reproduce-a-mission-attempt).
-- Record the keyboard-only and pointer-only flows, confirm that states remain clear in grayscale, and measure board FPS during map, question, and delivery updates on the development Mac.
+- When gameplay or layouts change, refresh the walkthrough, GIF, and screenshots. Run `tools/validate-content.sh` and replay the captured campaign attempts. The replay command and database query are in the [README](../README.md#reproduce-a-mission-attempt).
+- For release verification, complete the full learner flow once with keyboard only and once with pointer only. Check feedback in grayscale and measure board FPS during map, question, and delivery updates on the development Mac.
 - Build a tagged release candidate through the [workflow](../.github/workflows/verify.yml). On both macOS and Windows, launch the exported app, open Clinic Crossing, quit mid-mission, reopen, resume, and complete it. Record the tag and pack version before marking the release ready.
