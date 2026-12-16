@@ -1,28 +1,51 @@
 [gd_scene format=3 uid="uid://dwivvy6ihfhth"]
 
-[ext_resource type="Script" uid="uid://dqircbbbcd5vt" path="res://Scripts/Briefing.cs" id="1_8047j"]
+[ext_resource type="Script" uid="uid://dqircbbbcd5vt" path="res://Scripts/Briefing.cs" id="1"]
 
-[node name="Briefing" type="Control" unique_id=2122674798]
+[ext_resource type="Theme" path="res://UI/mission_theme.tres" id="2"]
+
+[ext_resource type="PackedScene" path="res://UI/mission_header.tscn" id="3"]
+
+[ext_resource type="Script" path="res://Scripts/ClinicMapView.cs" id="4"]
+
+[node name="Briefing" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_8047j")
+theme = ExtResource("2")
+script = ExtResource("1")
 
-[node name="Page" type="MarginContainer" parent="." unique_id=802895644]
+[node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+color = Color(0.980392, 0.964706, 0.92549, 1)
 
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+[node name="Header" parent="." instance=ExtResource("3")]
+layout_mode = 1
+anchor_right = 1.0
+offset_bottom = 64.0
+grow_horizontal = 2
+
+[node name="Page" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_top = 64.0
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
 
 [node name="MenuScroll" type="ScrollContainer" parent="Page"]
 layout_mode = 2
@@ -32,59 +55,151 @@ horizontal_scroll_mode = 0
 [node name="Content" type="VBoxContainer" parent="Page/MenuScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Page/MenuScroll/Content"]
+[node name="Missions" type="HFlowContainer" parent="Page/MenuScroll/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
-text = "Storm Response"
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 
-[node name="Missions" type="VBoxContainer" parent="Page/MenuScroll/Content"]
+[node name="Overview" type="HFlowContainer" parent="Page/MenuScroll/Content"]
 layout_mode = 2
+theme_override_constants/h_separation = 16
 
-[node name="Objective" type="Label" parent="Page/MenuScroll/Content"]
+[node name="Preview" type="Control" parent="Page/MenuScroll/Content/Overview"]
+custom_minimum_size = Vector2(282, 326)
 layout_mode = 2
-autowrap_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.55
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("4")
 
-[node name="RouteDetails" type="Label" parent="Page/MenuScroll/Content"]
+[node name="Brief" type="PanelContainer" parent="Page/MenuScroll/Content/Overview"]
+custom_minimum_size = Vector2(272, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+
+[node name="Body" type="VBoxContainer" parent="Page/MenuScroll/Content/Overview/Brief"]
+layout_mode = 2
+theme_override_constants/separation = 13
+
+[node name="Title" type="Label" parent="Page/MenuScroll/Content/Overview/Brief/Body"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_type_variation = &"Heading"
+autowrap_mode = 3
+
+[node name="Objective" type="Label" parent="Page/MenuScroll/Content/Overview/Brief/Body"]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+autowrap_mode = 3
+
+[node name="RouteDetails" type="VBoxContainer" parent="Page/MenuScroll/Content/Overview/Brief/Body"]
 visible = false
 layout_mode = 2
-autowrap_mode = 2
+theme_override_constants/separation = 7
 
-[node name="StartButton" type="Button" parent="Page/MenuScroll/Content"]
+[node name="First" type="PanelContainer" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails"]
 layout_mode = 2
+theme_type_variation = &"MetricCard"
+
+[node name="Row" type="HBoxContainer" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails/First"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="Label" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails/First/Row"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
+text = "▰"
+theme_override_colors/font_color = Color(0.38, 0.27, 0.15, 1)
+
+[node name="Details" type="Label" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails/First/Row"]
+custom_minimum_size = Vector2(174, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MetricLabel"
+autowrap_mode = 3
+
+[node name="Second" type="PanelContainer" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails"]
+layout_mode = 2
+theme_type_variation = &"MetricCard"
+
+[node name="Row" type="HBoxContainer" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails/Second"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="Label" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails/Second/Row"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
+text = "▣"
+theme_override_colors/font_color = Color(0.38, 0.27, 0.15, 1)
+
+[node name="Details" type="Label" parent="Page/MenuScroll/Content/Overview/Brief/Body/RouteDetails/Second/Row"]
+custom_minimum_size = Vector2(174, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MetricLabel"
+autowrap_mode = 3
+
+[node name="Actions" type="HFlowContainer" parent="Page/MenuScroll/Content/Overview/Brief/Body"]
+layout_mode = 2
+
+[node name="StartButton" type="Button" parent="Page/MenuScroll/Content/Overview/Brief/Body/Actions"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
 text = "Start mission"
 
-[node name="ResumeButton" type="Button" parent="Page/MenuScroll/Content"]
-layout_mode = 2
-text = "Resume mission"
-
-[node name="HistoryButton" type="Button" parent="Page/MenuScroll/Content"]
-layout_mode = 2
-toggle_mode = true
-text = "Mission history"
-
-[node name="HistoryText" type="RichTextLabel" parent="Page/MenuScroll/Content"]
+[node name="ResumeButton" type="Button" parent="Page/MenuScroll/Content/Overview/Brief/Body/Actions"]
 visible = false
-custom_minimum_size = Vector2(0, 200)
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
-focus_mode = 2
+size_flags_horizontal = 3
+text = "Resume mission"
 
 [node name="LoadStatus" type="Label" parent="Page/MenuScroll/Content"]
 visible = false
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-autowrap_mode = 2
+theme_type_variation = &"FeedbackText"
+autowrap_mode = 3
 
-[node name="Authoring" type="HBoxContainer" parent="Page/MenuScroll/Content"]
+[node name="Authoring" type="HFlowContainer" parent="Page/MenuScroll/Content"]
 layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
 
 [node name="MissionEditor" type="Button" parent="Page/MenuScroll/Content/Authoring"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Mission Editor"
 
 [node name="LocalPacks" type="Button" parent="Page/MenuScroll/Content/Authoring"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Local Packs"
+
 [node name="Classroom" type="Button" parent="Page/MenuScroll/Content/Authoring"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Classroom"
+
+[node name="HistoryButton" type="Button" parent="Page/MenuScroll/Content/Authoring"]
+custom_minimum_size = Vector2(0, 37)
+layout_mode = 2
+text = "Mission history"
+toggle_mode = true
+
+[node name="HistoryText" type="RichTextLabel" parent="Page/MenuScroll/Content"]
+visible = false
+custom_minimum_size = Vector2(0, 124)
+layout_mode = 2
+fit_content = true
+scroll_active = false
+focus_mode = 2

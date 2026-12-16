@@ -170,6 +170,8 @@ public sealed class ClinicBoardDefinition
 
     public int GetObjectiveTarget(string id) => _objectiveTargets[id];
 
+    public bool IsWater(int x, int y) => _tiles[y][x] == '~';
+
     public string[] BuildRows()
     {
         var grid = Array.ConvertAll(_tiles, row => row.ToCharArray());

@@ -13,12 +13,20 @@ public partial class Briefing : Control
 	public override void _Ready()
 	{
 		var content = GetNode<VBoxContainer>("Page/MenuScroll/Content");
-		var missionList = content.GetNode<VBoxContainer>("Missions");
-		var briefing = content.GetNode<Label>("Objective");
-		var routeDetails = content.GetNode<Label>("RouteDetails");
-		var start = content.GetNode<Button>("StartButton");
-		var resume = content.GetNode<Button>("ResumeButton");
-		var historyButton = content.GetNode<Button>("HistoryButton");
+		var missionList = content.GetNode<HFlowContainer>("Missions");
+		var preview = content.GetNode<ClinicMapView>("Overview/Preview");
+		var brief = content.GetNode<VBoxContainer>("Overview/Brief/Body");
+		var title = brief.GetNode<Label>("Title");
+		var briefing = brief.GetNode<Label>("Objective");
+		var routeDetails = brief.GetNode<VBoxContainer>("RouteDetails");
+		var routeLines = new[]
+		{
+			routeDetails.GetNode<Label>("First/Row/Details"),
+			routeDetails.GetNode<Label>("Second/Row/Details")
+		};
+		var start = brief.GetNode<Button>("Actions/StartButton");
+		var resume = brief.GetNode<Button>("Actions/ResumeButton");
+		var historyButton = content.GetNode<Button>("Authoring/HistoryButton");
 		var historyText = content.GetNode<RichTextLabel>("HistoryText");
 		var status = content.GetNode<Label>("LoadStatus");
 		var store = new ClinicSaveStore(ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
@@ -38,21 +46,24 @@ public partial class Briefing : Control
 		content.GetNode<Button>("Authoring/LocalPacks").Pressed += () => GodotMissionPacks.OpenLocalPacks(GetTree());
 		content.GetNode<Button>("Authoring/Classroom").Pressed += () => GodotMissionPacks.OpenClassroom(GetTree());
 
-		void Select(MissionPackReference reference, PackMission mission)
+		void Select(MissionPackReference reference, MissionPack pack, PackMission mission)
 		{
 			selected = reference;
 			saved = null;
 			status.Hide();
+			title.Text = mission.Title;
 			briefing.Text = mission.Briefing;
-			routeDetails.Visible = !mission.UsesCampaignRules;
+			preview.Visible = routeDetails.Visible = !mission.UsesCampaignRules;
 			if (routeDetails.Visible)
 			{
-				routeDetails.Text = string.Join("\n", mission.Routes.Select(route =>
+				var board = MissionPackLoader.BuildBoard(pack, mission.Id);
+				preview.SetBoard(board);
+				for (int index = 0; index < board.Routes.Count; index++)
 				{
-					var cost = mission.Jobs.Single(job => job.RouteId == route.Id).RepairCost.ToTimber();
+					var route = board.Routes[index];
 					string cargo = route.Capacity == 1 ? "crate" : "crates";
-					return $"{route.Name} · {TimberLengthText.Format(cost)} · {route.Capacity} {cargo} per trip";
-				}));
+					routeLines[index].Text = $"{route.Name} · {TimberLengthText.Format(route.RepairCost)} · {route.Capacity} {cargo}/trip";
+				}
 			}
 			start.Disabled = false;
 			try
@@ -104,7 +115,7 @@ public partial class Briefing : Control
 			bool unlocked = true;
 			foreach (var reference in GodotMissionPacks.LoadCatalog())
 			{
-				var (_, mission) = GodotMissionPacks.LoadMission(reference);
+				var (pack, mission) = GodotMissionPacks.LoadMission(reference);
 				var key = (reference.PackId, reference.MissionId);
 				bool complete = completed.Contains(key);
 				titles[key] = mission.Title;
@@ -112,18 +123,21 @@ public partial class Briefing : Control
 				{
 					Text = unlocked
 						? mission.Title + (complete ? " · Completed" : "")
-						: $"{mission.Title} · Complete {prerequisite} to unlock",
+						: $"{mission.Title}\nComplete {prerequisite} to unlock",
+					CustomMinimumSize = new Vector2(174, 46),
+					SizeFlagsHorizontal = SizeFlags.ExpandFill,
+					TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
 					ToggleMode = true,
 					ButtonGroup = buttonGroup,
 					Disabled = !unlocked
 				};
 				missionList.AddChild(button);
-				button.Pressed += () => Select(reference, mission);
+				button.Pressed += () => Select(reference, pack, mission);
 				if (first is null && unlocked)
 				{
 					first = button;
 					button.ButtonPressed = true;
-					Select(reference, mission);
+					Select(reference, pack, mission);
 				}
 				if (unlocked && !complete)
 				{

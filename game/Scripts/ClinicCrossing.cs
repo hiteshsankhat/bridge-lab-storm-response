@@ -16,46 +16,69 @@ public partial class ClinicCrossing : Control
 	{
 		var boardScroll = GetNode<ScrollContainer>("Page/BoardScroll");
 		var content = boardScroll.GetNode<VBoxContainer>("Content");
-		var missionMap = content.GetNode<ClinicMap>(
-			"Routes/MapPanel/MapView/MapViewport/MissionMap");
-		var details = content.GetNode<Label>("Routes/RouteDetails");
-		var footbridge = content.GetNode<Button>("Routes/RouteButtons/FootbridgeButton");
-		var cart = content.GetNode<Button>("Routes/RouteButtons/CartButton");
-		var startRepair = content.GetNode<Button>("StartRepairButton");
-		var panel = content.GetNode<VBoxContainer>("ChallengePanel");
-		var question = panel.GetNode<Label>("Question");
-		var feedback = panel.GetNode<Label>("Feedback");
-		var hintButton = panel.GetNode<Button>("HintButton");
-		var hintPanel = panel.GetNode<VBoxContainer>("HintPanel");
-		var numberLine = hintPanel.GetNode<Label>("NumberLine");
-		var measurementHint = hintPanel.GetNode<VBoxContainer>("MeasurementHint");
+		var header = GetNode<Label>("Header/Bar/Context");
+		var boardSection = content.GetNode<VBoxContainer>("Board");
+		var missionMap = boardSection.GetNode<ClinicMapView>("Routes/MapPanel/MissionMap");
+		var route = boardSection.GetNode<VBoxContainer>("Routes/RouteCard/Body");
+		var routeTitle = route.GetNode<Label>("RouteHeading/RouteTitle");
+		var routeStatus = route.GetNode<PanelContainer>("RouteStatus");
+		var routeStatusText = routeStatus.GetNode<Label>("Status");
+		var details = route.GetNode<Label>("RouteDetails");
+		var routeNote = route.GetNode<Label>("RouteNote");
+		var footbridge = route.GetNode<Button>("RouteButtons/FootbridgeButton");
+		var cart = route.GetNode<Button>("RouteButtons/CartButton");
+		var startRepair = route.GetNode<Button>("StartRepairButton");
+		var deliverButton = route.GetNode<Button>("DeliverButton");
+		var panel = content.GetNode<PanelContainer>("ChallengePanel");
+		var questionBody = panel.GetNode<VBoxContainer>("Body");
+		var questionTitle = questionBody.GetNode<Label>("Job");
+		var question = questionBody.GetNode<Label>("Question");
+		var feedbackCard = questionBody.GetNode<PanelContainer>("Feedback");
+		var feedback = feedbackCard.GetNode<Label>("Message");
+		var hintButton = questionBody.GetNode<Button>("Controls/HintButton");
+		var hintPanel = questionBody.GetNode<PanelContainer>("AnswerLayout/HintPanel");
+		var hintBody = hintPanel.GetNode<VBoxContainer>("Body");
+		var fractionGroups = hintBody.GetNode<HFlowContainer>("FractionGroups");
+		var numberLine = hintBody.GetNode<Label>("NumberLine");
+		var measurementHint = hintBody.GetNode<VBoxContainer>("MeasurementHint");
 		var measurementStrip = measurementHint.GetNode<HBoxContainer>("MeasurementStrip");
 		var measurementCaption = measurementHint.GetNode<Label>("MeasurementCaption");
-		var ratioTable = hintPanel.GetNode<GridContainer>("RatioTable");
-		var hintText = hintPanel.GetNode<Label>("HintText");
-		var exactAnswer = panel.GetNode<HBoxContainer>("ExactAnswer");
-		var numeratorInput = exactAnswer.GetNode<LineEdit>("Numerator");
-		var denominatorInput = exactAnswer.GetNode<LineEdit>("Denominator");
-		var answerUnit = exactAnswer.GetNode<Label>("Unit");
+		var ratioTable = hintBody.GetNode<GridContainer>("RatioTable");
+		var hintText = hintBody.GetNode<Label>("HintText");
+		var choices = questionBody.GetNode<VBoxContainer>("AnswerLayout/Choices");
+		var exactAnswer = choices.GetNode<HFlowContainer>("ExactAnswer");
+		var numeratorInput = exactAnswer.GetNode<LineEdit>("Fields/Numerator");
+		var denominatorInput = exactAnswer.GetNode<LineEdit>("Fields/Denominator");
+		var answerUnit = exactAnswer.GetNode<Label>("Fields/Unit");
 		var submitExact = exactAnswer.GetNode<Button>("SubmitExact");
-		var practiceOffer = panel.GetNode<VBoxContainer>("PracticeOffer");
-		var practiceButton = practiceOffer.GetNode<Button>("PracticeActions/PracticeButton");
-		var keepTryingButton = practiceOffer.GetNode<Button>("PracticeActions/KeepTryingButton");
-		var back = panel.GetNode<Button>("BackButton");
-		var confirmRepair = panel.GetNode<Button>("ConfirmRepairButton");
-		var timberLabel = content.GetNode<Label>("StockStrip/Timber");
-		var deliverButton = content.GetNode<Button>("DeliverButton");
-		var restartButton = content.GetNode<Button>("RestartButton");
-		var depotLabel = content.GetNode<Label>("StockStrip/Depot");
-		var clinicLabel = content.GetNode<Label>("StockStrip/Clinic");
-		var actionStatus = content.GetNode<Label>("ActionStatus");
-		var debrief = GetNode<VBoxContainer>("Page/DebriefPanel");
-		var debriefSummary = debrief.GetNode<Label>("DebriefSummary");
-		var debriefJobs = debrief.GetNode<RichTextLabel>("DebriefJobs");
-		var replayButton = debrief.GetNode<Button>("ReplayButton");
-		var debriefBack = debrief.GetNode<Button>("MissionSelection");
+		var practiceOffer = questionBody.GetNode<PanelContainer>("PracticeOffer");
+		var practiceButton = practiceOffer.GetNode<Button>("Body/PracticeActions/PracticeButton");
+		var keepTryingButton = practiceOffer.GetNode<Button>("Body/PracticeActions/KeepTryingButton");
+		var back = questionBody.GetNode<Button>("Controls/BackButton");
+		var confirmRepair = questionBody.GetNode<Button>("Controls/ConfirmRepairButton");
+		var stock = boardSection.GetNode<HFlowContainer>("StockStrip");
+		var timberLabel = stock.GetNode<Label>("TimberCard/Values/Timber");
+		var depotLabel = stock.GetNode<Label>("DepotCard/Values/Depot");
+		var clinicLabel = stock.GetNode<Label>("ClinicCard/Values/Clinic");
+		var footer = content.GetNode<HFlowContainer>("Footer");
+		var restartButton = footer.GetNode<Button>("RestartButton");
+		var statusCard = content.GetNode<PanelContainer>("ActionStatus");
+		var actionStatus = statusCard.GetNode<Label>("Message");
+		var debrief = content.GetNode<HFlowContainer>("DebriefPanel");
+		var debriefMap = debrief.GetNode<ClinicMapView>("MissionMap");
+		var results = debrief.GetNode<VBoxContainer>("Results/Body");
+		var debriefSummary = results.GetNode<Label>("DebriefSummary");
+		var facts = results.GetNode<VBoxContainer>("Facts");
+		var debriefCrates = facts.GetNode<Label>("Crates/Value");
+		var debriefCrossingRow = facts.GetNode<HBoxContainer>("Crossing");
+		var debriefCrossing = debriefCrossingRow.GetNode<Label>("Value");
+		var debriefTrips = facts.GetNode<Label>("Trips/Value");
+		var debriefTimber = facts.GetNode<Label>("Timber/Value");
+		var debriefJobs = results.GetNode<RichTextLabel>("DebriefJobs");
+		var replayButton = results.GetNode<Button>("Controls/ReplayButton");
+		var debriefBack = results.GetNode<Button>("Controls/MissionSelection");
 		void ReturnToBriefing() => GodotMissionPacks.ReturnFromMission(GetTree(), Launch);
-		var boardBack = content.GetNode<Button>("MissionSelection");
+		var boardBack = footer.GetNode<Button>("MissionSelection");
 		boardBack.Pressed += ReturnToBriefing;
 		debriefBack.Pressed += ReturnToBriefing;
 		if (Launch is not null)
@@ -66,9 +89,9 @@ public partial class ClinicCrossing : Control
 		debrief.Hide();
 		var answers = new[]
 		{
-			panel.GetNode<Button>("AnswerOne"),
-			panel.GetNode<Button>("AnswerTwo"),
-			panel.GetNode<Button>("AnswerThree")
+			choices.GetNode<Button>("AnswerOne"),
+			choices.GetNode<Button>("AnswerTwo"),
+			choices.GetNode<Button>("AnswerThree")
 		};
 
 		var saved = ResumeAttempt;
@@ -79,10 +102,14 @@ public partial class ClinicCrossing : Control
 		}
 		catch (Exception error) when (error is IOException or InvalidDataException)
 		{
-			content.Hide();
+			boardSection.Hide();
+			footer.Hide();
+			debriefMap.Hide();
+			facts.Hide();
 			debrief.Show();
-			debrief.GetNode<Label>("DebriefTitle").Text = "Clinic Crossing unavailable";
+			results.GetNode<Label>("DebriefTitle").Text = "Clinic Crossing unavailable";
 			debriefSummary.Text = error.Message;
+			debriefSummary.Show();
 			debriefJobs.Hide();
 			replayButton.Text = Launch?.ReturnLabel ?? "Back to briefing";
 			replayButton.Pressed += ReturnToBriefing;
@@ -91,18 +118,19 @@ public partial class ClinicCrossing : Control
 			return;
 		}
 
-		content.GetNode<Label>("Title").Text = board.Title;
-		content.GetNode<Label>("Goal").Text = board.Briefing;
+		header.Text = board.Title;
+		boardSection.GetNode<Label>("Goal").Text = board.Briefing;
 		footbridge.Text = board.GetRoute(CrossingId.Footbridge).Name;
 		cart.Text = board.GetRoute(CrossingId.CartCrossing).Name;
-		missionMap.Render(board);
+		missionMap.SetBoard(board);
+		debriefMap.SetBoard(board);
 
 		var saveStore = new ClinicSaveStore(Launch?.DatabasePath ?? ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
 		var attemptId = saved?.AttemptId ?? Guid.NewGuid().ToString("N");
 		var checkpoint = ClinicCommandRunner.CreateCheckpoint(board, attemptId, saved);
 		checkpoint = Launch?.BindAssignment(checkpoint) ?? checkpoint;
 		if (Launch?.AssignmentId is not null)
-			ClassroomSync.ShowAttemptStatus(debrief, saveStore, attemptId);
+			ClassroomSync.ShowAttemptStatus(results, saveStore, attemptId);
 		var mission = ClinicMissionState.FromSnapshot(board, checkpoint.Snapshot);
 		var activeJob = checkpoint.Snapshot.ActiveChallenge;
 		var initialized = false;
@@ -110,9 +138,6 @@ public partial class ClinicCrossing : Control
 		var selectedCrossing = mission.IsOpen(CrossingId.CartCrossing)
 			? CrossingId.CartCrossing
 			: CrossingId.Footbridge;
-		missionMap.UpdateCrossingMarkers(
-			mission.IsOpen(CrossingId.Footbridge),
-			mission.IsOpen(CrossingId.CartCrossing));
 
 		deliverButton.Hide();
 		confirmRepair.Hide();
@@ -132,7 +157,7 @@ public partial class ClinicCrossing : Control
 		void ShowActionStatus(string message)
 		{
 			actionStatus.Text = message;
-			actionStatus.Visible = message.Length > 0;
+			statusCard.Visible = message.Length > 0;
 		}
 
 		bool TryInitializeAttempt()
@@ -215,24 +240,28 @@ public partial class ClinicCrossing : Control
 
 		void ShowDebrief()
 		{
-			var repairs = board.Routes.Where(route => !route.InitiallyOpen && mission.IsOpen(route.Id))
-				.Select(route => route.Name).ToArray();
-			var repairedNames = repairs.Length == 0 ? "None" : string.Join(", ", repairs);
-			var repairLabel = repairs.Length == 1 ? "Crossing repaired" : "Crossings repaired";
-			debriefSummary.Text =
-				$"Crates delivered  {mission.ClinicCrates} / {mission.RequiredCrates}\n" +
-				$"{repairLabel}  {repairedNames}\n" +
-				$"Delivery trips  {mission.DeliveryTrips}\n" +
-				$"Timber left  {TimberLengthText.Format(mission.Timber)}";
+			var repairs = board.Routes.Where(item => !item.InitiallyOpen && mission.IsOpen(item.Id))
+				.Select(item => item.Name).ToArray();
+			debriefCrates.Text = $"{mission.ClinicCrates}/{mission.RequiredCrates} crates delivered";
+			debriefCrossingRow.Visible = repairs.Length > 0;
+			debriefCrossing.Text = $"{string.Join(", ", repairs)} repaired";
+			string trip = mission.DeliveryTrips == 1 ? "trip" : "trips";
+			debriefTrips.Text = $"{mission.DeliveryTrips} delivery {trip}";
+			debriefTimber.Text = $"{TimberLengthText.Format(mission.Timber)} timber left";
 			debriefJobs.Text = FormatDebriefJobs();
-			boardScroll.Hide();
+			debriefMap.SetProgress(mission.IsOpen(CrossingId.Footbridge), mission.IsOpen(CrossingId.CartCrossing),
+				mission.DepotCrates, mission.ClinicCrates);
+			boardSection.Hide();
+			panel.Hide();
+			footer.Hide();
 			debrief.Show();
-			debriefBack.GrabFocus();
+			boardScroll.ScrollVertical = 0;
+			FocusWhenReady(replayButton);
 		}
 
 		int GetDeliveryAmount()
 		{
-			return panel.Visible
+			return activeJob is not null
 				? 0
 				: mission.GetDeliveryAmount(selectedCrossing);
 		}
@@ -258,25 +287,21 @@ public partial class ClinicCrossing : Control
 			var id = selectedCrossing;
 			var crossing = board.GetRoute(id);
 			var isOpen = mission.IsOpen(id);
-			var status = isOpen ? "Open" : "Blocked";
 			var cargo = crossing.Capacity == 1 ? "crate" : "crates";
-
-			details.Text = $"{crossing.Name} · {status}\n" +
-						$"Repair cost  {TimberLengthText.Format(crossing.RepairCost)}\n" +
-						$"Capacity  {crossing.Capacity} {cargo} per trip";
+			routeTitle.Text = crossing.Name;
+			routeStatus.ThemeTypeVariation = isOpen ? "StatusOpen" : "StatusBlocked";
+			routeStatusText.ThemeTypeVariation = isOpen ? "OpenText" : "BlockedText";
+			routeStatusText.Text = isOpen ? "✓  Open" : "×  Blocked";
+			details.Text = $"Repair cost  {TimberLengthText.Format(crossing.RepairCost)}\nCapacity  {crossing.Capacity} {cargo}/trip";
+			footbridge.SetPressedNoSignal(id == CrossingId.Footbridge);
+			cart.SetPressedNoSignal(id == CrossingId.CartCrossing);
+			missionMap.SetProgress(mission.IsOpen(CrossingId.Footbridge), mission.IsOpen(CrossingId.CartCrossing),
+				mission.DepotCrates, mission.ClinicCrates, id);
 
 			var repairRejection = mission.GetRepairRejection(id);
-			if (!isOpen && repairRejection is not null)
-			{
-				details.Text += $"\n{repairRejection}";
-			}
-
-			var deliveryRejection = mission.GetDeliveryRejection(id, 1);
-			if (deliveryRejection is not null)
-			{
-				details.Text += $"\n{deliveryRejection}";
-			}
-
+			routeNote.Text = (isOpen ? mission.GetDeliveryRejection(id, 1) : repairRejection) ?? "";
+			routeNote.Visible = routeNote.Text.Length > 0;
+			startRepair.Visible = !isOpen;
 			startRepair.Disabled = repairRejection is not null || activeJob is not null;
 			var deliveryAmount = GetDeliveryAmount();
 			deliverButton.Visible = deliveryAmount > 0;
@@ -292,11 +317,19 @@ public partial class ClinicCrossing : Control
 			RefreshCrossing();
 		}
 
+		void ShowFeedback(string message, bool solved = false)
+		{
+			feedbackCard.ThemeTypeVariation = solved ? "StatusOpen" : "FeedbackCard";
+			feedback.ThemeTypeVariation = solved ? "OpenText" : "FeedbackText";
+			feedback.Text = message;
+			feedbackCard.Visible = message.Length > 0;
+		}
+
 		void RefreshQuestionResult(ClinicChallengeSnapshot job)
 		{
 			var challenge = mission.GetChallenge(job);
 			var canAnswer = !job.IsSolved && job.PendingPracticeId is null;
-			feedback.Text = mission.GetQuestionFeedback(job);
+			ShowFeedback(mission.GetQuestionFeedback(job), job.IsSolved);
 			practiceOffer.Visible = job.PendingPracticeId is not null;
 			hintButton.Visible = canAnswer && !job.HintIsVisible && !string.IsNullOrWhiteSpace(challenge.Hint);
 			hintPanel.Visible = job.HintIsVisible;
@@ -314,6 +347,8 @@ public partial class ClinicCrossing : Control
 		void RenderHint(PackVisualModel? visual)
 		{
 			numberLine.Hide();
+			fractionGroups.Hide();
+			ClearVisual(fractionGroups);
 			measurementHint.Hide();
 			ratioTable.Hide();
 			ClearVisual(measurementStrip);
@@ -322,7 +357,34 @@ public partial class ClinicCrossing : Control
 			switch (visual?.Type)
 			{
 				case "number_line":
-					numberLine.Text = FormatNumberLine(visual.Step!, visual.Jumps!);
+					var step = visual.Step!.ToTimber().Quarters;
+					var jumps = visual.Jumps!;
+					if (jumps.Sum() <= 15)
+					{
+						foreach (int jump in jumps)
+						{
+							var group = new VBoxContainer();
+							group.AddThemeConstantOverride("separation", 5);
+							group.AddChild(new Label
+							{
+								Text = TimberLengthText.Format(new TimberLength(jump * step)),
+								ThemeTypeVariation = "MetricLabel",
+								HorizontalAlignment = HorizontalAlignment.Center
+							});
+							var segments = new HBoxContainer();
+							segments.AddThemeConstantOverride("separation", 3);
+							for (int index = 0; index < jump; index++)
+							{
+								var segment = new PanelContainer { ThemeTypeVariation = "FractionSegment" };
+								segment.AddChild(new Label { Text = TimberLengthText.Format(new TimberLength(step)) });
+								segments.AddChild(segment);
+							}
+							group.AddChild(segments);
+							fractionGroups.AddChild(group);
+						}
+						fractionGroups.Show();
+					}
+					numberLine.Text = FormatNumberLine(visual.Step, jumps);
 					numberLine.Show();
 					break;
 				case "measurement_strip":
@@ -350,8 +412,9 @@ public partial class ClinicCrossing : Control
 		{
 			selectedCrossing = job.Crossing;
 			var challenge = mission.GetChallenge(job);
-			question.Text = job.Phase == ClinicQuestionPhase.Practice
-				? $"Practice question\n{challenge.Prompt}" : challenge.Prompt;
+			questionTitle.Text = job.Phase == ClinicQuestionPhase.Practice
+				? "Practice question" : $"{board.GetRoute(job.Crossing).Name} repair";
+			question.Text = challenge.Prompt;
 			hintText.Text = challenge.Hint ?? "";
 			RenderHint(challenge.VisualModel);
 			exactAnswer.Visible = challenge.Answer.Type == PackAnswer.ExactFraction;
@@ -365,12 +428,14 @@ public partial class ClinicCrossing : Control
 				if (answers[i].Visible)
 				{
 					var value = challenge.Answer.Options[i].Value;
-					answers[i].Text = $"{value.Numerator}/{value.Denominator} {value.Unit}";
+					answers[i].Text = $"○  {value.Numerator}/{value.Denominator} {value.Unit}";
 				}
 			}
 
 			RefreshQuestionResult(job);
+			boardSection.Hide();
 			panel.Show();
+			boardScroll.ScrollVertical = 0;
 			RefreshCrossing();
 			footbridge.Disabled = true;
 			cart.Disabled = true;
@@ -435,14 +500,14 @@ public partial class ClinicCrossing : Control
 
 			if (!int.TryParse(numeratorInput.Text, out var numerator))
 			{
-				feedback.Text = "Enter a whole number for the numerator.";
+				ShowFeedback("Enter a whole number for the numerator.");
 				numeratorInput.GrabFocus();
 				return;
 			}
 
 			if (!int.TryParse(denominatorInput.Text, out var denominator) || denominator == 0)
 			{
-				feedback.Text = "Enter a nonzero whole number for the denominator.";
+				ShowFeedback("Enter a nonzero whole number for the denominator.");
 				denominatorInput.GrabFocus();
 				return;
 			}
@@ -462,6 +527,15 @@ public partial class ClinicCrossing : Control
 
 		footbridge.Pressed += () => SelectCrossing(CrossingId.Footbridge);
 		cart.Pressed += () => SelectCrossing(CrossingId.CartCrossing);
+		missionMap.CrossingPicked += id =>
+		{
+			var button = id == CrossingId.Footbridge ? footbridge : cart;
+			if (!button.Disabled)
+			{
+				SelectCrossing(id);
+				button.GrabFocus();
+			}
+		};
 
 		startRepair.Pressed += () =>
 		{
@@ -484,6 +558,8 @@ public partial class ClinicCrossing : Control
 		{
 			confirmRepair.Hide();
 			panel.Hide();
+			boardSection.Show();
+			boardScroll.ScrollVertical = 0;
 			footbridge.Disabled = false;
 			cart.Disabled = false;
 			RefreshCrossing();
@@ -537,9 +613,6 @@ public partial class ClinicCrossing : Control
 				return;
 			}
 
-			missionMap.UpdateCrossingMarkers(
-				mission.IsOpen(CrossingId.Footbridge),
-				mission.IsOpen(CrossingId.CartCrossing));
 			RefreshStock();
 
 			CloseChallenge();
@@ -599,10 +672,7 @@ public partial class ClinicCrossing : Control
 			return;
 		}
 
-		if (saved is not null)
-		{
-			RefreshCrossing();
-		}
+		RefreshCrossing();
 
 		var initialFocus = deliverButton.Visible ? deliverButton : footbridge;
 		FocusWhenReady(initialFocus);
@@ -654,9 +724,9 @@ public partial class ClinicCrossing : Control
 		{
 			if (size > 0)
 			{
-				strip.AddChild(new ColorRect
+				strip.AddChild(new PanelContainer
 				{
-					Color = highlighted ? Colors.CadetBlue : Colors.DimGray,
+					ThemeTypeVariation = highlighted ? "FractionSegment" : "UnmarkedSegment",
 					CustomMinimumSize = new Vector2(0, 20),
 					SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
 					SizeFlagsStretchRatio = size,

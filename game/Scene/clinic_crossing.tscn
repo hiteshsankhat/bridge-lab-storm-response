@@ -1,228 +1,609 @@
 [gd_scene format=3 uid="uid://deswbhyeg2x6o"]
 
-[ext_resource type="Script" uid="uid://cew602nstwker" path="res://Scripts/ClinicCrossing.cs" id="1_1dvt2"]
-[ext_resource type="Script" uid="uid://bvpq3wneqkcfr" path="res://Scripts/ClinicMap.cs" id="2_cx2nl"]
+[ext_resource type="Script" uid="uid://cew602nstwker" path="res://Scripts/ClinicCrossing.cs" id="1"]
 
-[node name="ClinicCrossing" type="Control" unique_id=807604289]
+[ext_resource type="Theme" path="res://UI/mission_theme.tres" id="2"]
+
+[ext_resource type="PackedScene" path="res://UI/mission_header.tscn" id="3"]
+
+[ext_resource type="Script" path="res://Scripts/ClinicMapView.cs" id="4"]
+
+[node name="ClinicCrossing" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_1dvt2")
+theme = ExtResource("2")
+script = ExtResource("1")
 
-[node name="Page" type="MarginContainer" parent="." unique_id=1554699440]
+[node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+color = Color(0.980392, 0.964706, 0.92549, 1)
 
-[node name="BoardScroll" type="ScrollContainer" parent="Page" unique_id=29383637]
+[node name="Header" parent="." instance=ExtResource("3")]
+layout_mode = 1
+anchor_right = 1.0
+offset_bottom = 64.0
+grow_horizontal = 2
+
+[node name="Page" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_top = 64.0
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="BoardScroll" type="ScrollContainer" parent="Page"]
 layout_mode = 2
 follow_focus = true
+horizontal_scroll_mode = 0
 
-[node name="Content" type="VBoxContainer" parent="Page/BoardScroll" unique_id=884232059]
+[node name="Content" type="VBoxContainer" parent="Page/BoardScroll"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 16
 
-[node name="Title" type="Label" parent="Page/BoardScroll/Content" unique_id=1117370405]
-layout_mode = 2
-text = "Clinic Crossing"
-
-[node name="Goal" type="Label" parent="Page/BoardScroll/Content" unique_id=1952391691]
-layout_mode = 2
-text = "Deliver 2 crates to the clinic"
-
-[node name="StockStrip" type="HBoxContainer" parent="Page/BoardScroll/Content" unique_id=772082127]
+[node name="Board" type="VBoxContainer" parent="Page/BoardScroll/Content"]
 layout_mode = 2
 
-[node name="Timber" type="Label" parent="Page/BoardScroll/Content/StockStrip" unique_id=1417509619]
+[node name="StockStrip" type="HFlowContainer" parent="Page/BoardScroll/Content/Board"]
 layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="TimberCard" type="PanelContainer" parent="Page/BoardScroll/Content/Board/StockStrip"]
+custom_minimum_size = Vector2(156, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MetricCard"
+
+[node name="Values" type="HBoxContainer" parent="Page/BoardScroll/Content/Board/StockStrip/TimberCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="Label" parent="Page/BoardScroll/Content/Board/StockStrip/TimberCard/Values"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
+text = "▰"
+theme_override_colors/font_color = Color(0.49, 0.28, 0.13, 1)
+theme_override_font_sizes/font_size = 21
+
+[node name="Timber" type="Label" parent="Page/BoardScroll/Content/Board/StockStrip/TimberCard/Values"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
 text = "Timber 2 m"
 
-[node name="Depot" type="Label" parent="Page/BoardScroll/Content/StockStrip" unique_id=1586436891]
+[node name="DepotCard" type="PanelContainer" parent="Page/BoardScroll/Content/Board/StockStrip"]
+custom_minimum_size = Vector2(156, 0)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MetricCard"
+
+[node name="Values" type="HBoxContainer" parent="Page/BoardScroll/Content/Board/StockStrip/DepotCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="Label" parent="Page/BoardScroll/Content/Board/StockStrip/DepotCard/Values"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
+text = "▣"
+theme_override_colors/font_color = Color(0.58, 0.35, 0.16, 1)
+theme_override_font_sizes/font_size = 21
+
+[node name="Depot" type="Label" parent="Page/BoardScroll/Content/Board/StockStrip/DepotCard/Values"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
 text = "Depot 2 crates"
 
-[node name="Clinic" type="Label" parent="Page/BoardScroll/Content/StockStrip" unique_id=786118567]
+[node name="ClinicCard" type="PanelContainer" parent="Page/BoardScroll/Content/Board/StockStrip"]
+custom_minimum_size = Vector2(156, 0)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"MetricCard"
+
+[node name="Values" type="HBoxContainer" parent="Page/BoardScroll/Content/Board/StockStrip/ClinicCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="Label" parent="Page/BoardScroll/Content/Board/StockStrip/ClinicCard/Values"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
+text = "✚"
+theme_override_colors/font_color = Color(0.67, 0.22, 0.17, 1)
+theme_override_font_sizes/font_size = 21
+
+[node name="Clinic" type="Label" parent="Page/BoardScroll/Content/Board/StockStrip/ClinicCard/Values"]
+layout_mode = 2
+theme_type_variation = &"MetricLabel"
 text = "Clinic 0 / 2"
 
-[node name="Routes" type="HBoxContainer" parent="Page/BoardScroll/Content" unique_id=634028836]
+[node name="Goal" type="Label" parent="Page/BoardScroll/Content/Board"]
+custom_minimum_size = Vector2(216, 0)
 layout_mode = 2
+theme_type_variation = &"Subheading"
+text = "Deliver 2 crates to the clinic"
+autowrap_mode = 3
 
-[node name="MapPanel" type="VBoxContainer" parent="Page/BoardScroll/Content/Routes" unique_id=1743621090]
+[node name="Routes" type="HFlowContainer" parent="Page/BoardScroll/Content/Board"]
 layout_mode = 2
+theme_override_constants/h_separation = 16
 
-[node name="MapView" type="SubViewportContainer" parent="Page/BoardScroll/Content/Routes/MapPanel" unique_id=1678345936]
+[node name="MapPanel" type="VBoxContainer" parent="Page/BoardScroll/Content/Board/Routes"]
+custom_minimum_size = Vector2(282, 0)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.6
+theme_override_constants/separation = 6
 
-[node name="MapViewport" type="SubViewport" parent="Page/BoardScroll/Content/Routes/MapPanel/MapView" unique_id=420326236]
-handle_input_locally = false
-size = Vector2i(336, 240)
-render_target_update_mode = 4
-
-[node name="MissionMap" type="TileMapLayer" parent="Page/BoardScroll/Content/Routes/MapPanel/MapView/MapViewport" unique_id=914503603]
-script = ExtResource("2_cx2nl")
-
-[node name="MapLegend" type="Label" parent="Page/BoardScroll/Content/Routes/MapPanel" unique_id=238858667]
+[node name="MissionMap" type="Control" parent="Page/BoardScroll/Content/Board/Routes/MapPanel"]
+custom_minimum_size = Vector2(282, 286)
 layout_mode = 2
-text = "D Depot · C Clinic
-F Footbridge · K Cart crossing
-× Blocked · ✓ Open"
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.55
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("4")
 
-[node name="RouteButtons" type="VBoxContainer" parent="Page/BoardScroll/Content/Routes" unique_id=2138567674]
+[node name="MapLegend" type="Label" parent="Page/BoardScroll/Content/Board/Routes/MapPanel"]
+custom_minimum_size = Vector2(210, 0)
 layout_mode = 2
+theme_type_variation = &"Muted"
+text = "× Blocked crossing   ·   ✓ Open crossing"
+autowrap_mode = 3
 
-[node name="FootbridgeButton" type="Button" parent="Page/BoardScroll/Content/Routes/RouteButtons" unique_id=814360815]
+[node name="RouteCard" type="PanelContainer" parent="Page/BoardScroll/Content/Board/Routes"]
+custom_minimum_size = Vector2(254, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+
+[node name="Body" type="VBoxContainer" parent="Page/BoardScroll/Content/Board/Routes/RouteCard"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="RouteHeading" type="PanelContainer" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body"]
+layout_mode = 2
+theme_type_variation = &"Banner"
+
+[node name="RouteTitle" type="Label" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body/RouteHeading"]
+custom_minimum_size = Vector2(116, 0)
+layout_mode = 2
+theme_type_variation = &"HeaderTitle"
+text = "Footbridge"
+autowrap_mode = 3
+
+[node name="RouteButtons" type="VBoxContainer" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="FootbridgeButton" type="Button" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body/RouteButtons"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Footbridge"
+toggle_mode = true
+alignment = 0
 
-[node name="CartButton" type="Button" parent="Page/BoardScroll/Content/Routes/RouteButtons" unique_id=1583623598]
+[node name="CartButton" type="Button" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body/RouteButtons"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Cart crossing"
+toggle_mode = true
+alignment = 0
 
-[node name="RouteDetails" type="Label" parent="Page/BoardScroll/Content/Routes" unique_id=2005839352]
+[node name="RouteStatus" type="PanelContainer" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body"]
 layout_mode = 2
-text = "1. Select a crossing to inspect it."
+theme_type_variation = &"StatusBlocked"
 
-[node name="StartRepairButton" type="Button" parent="Page/BoardScroll/Content" unique_id=1276040434]
+[node name="Status" type="Label" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body/RouteStatus"]
 layout_mode = 2
-text = "Start Repair"
+theme_type_variation = &"BlockedText"
+text = "×  Blocked"
 
-[node name="DeliverButton" type="Button" parent="Page/BoardScroll/Content" unique_id=1571459857]
+[node name="RouteDetails" type="Label" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body"]
+custom_minimum_size = Vector2(190, 0)
 layout_mode = 2
+theme_type_variation = &"MetricLabel"
+autowrap_mode = 3
+
+[node name="RouteNote" type="Label" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body"]
+visible = false
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_type_variation = &"Muted"
+autowrap_mode = 3
+
+[node name="StartRepairButton" type="Button" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Start repair"
+
+[node name="DeliverButton" type="Button" parent="Page/BoardScroll/Content/Board/Routes/RouteCard/Body"]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Deliver supplies"
 
-[node name="RestartButton" type="Button" parent="Page/BoardScroll/Content" unique_id=710609847]
+[node name="ActionStatus" type="PanelContainer" parent="Page/BoardScroll/Content"]
+visible = false
 layout_mode = 2
-text = "Restart mission"
+theme_type_variation = &"FeedbackCard"
 
-[node name="ActionStatus" type="Label" parent="Page/BoardScroll/Content" unique_id=30103940]
-custom_minimum_size = Vector2(240, 0)
+[node name="Message" type="Label" parent="Page/BoardScroll/Content/ActionStatus"]
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-autowrap_mode = 2
+theme_type_variation = &"FeedbackText"
+autowrap_mode = 3
 
-[node name="MissionSelection" type="Button" parent="Page/BoardScroll/Content" unique_id=975538009]
+[node name="ChallengePanel" type="PanelContainer" parent="Page/BoardScroll/Content"]
+visible = false
 layout_mode = 2
-text = "Mission selection"
+theme_type_variation = &"Card"
 
-[node name="ChallengePanel" type="VBoxContainer" parent="Page/BoardScroll/Content" unique_id=1630312647]
+[node name="Body" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Job" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_type_variation = &"HintHeading"
+autowrap_mode = 3
+
+[node name="Question" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_type_variation = &"Prompt"
+autowrap_mode = 3
+
+[node name="AnswerLayout" type="HFlowContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body"]
 layout_mode = 2
 
-[node name="Question" type="Label" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=2116937532]
+[node name="Choices" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout"]
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 9
 
-[node name="AnswerOne" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1938726322]
+[node name="AnswerOne" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices"]
+custom_minimum_size = Vector2(0, 53)
 layout_mode = 2
+theme_type_variation = &"AnswerButton"
+alignment = 0
 
-[node name="AnswerTwo" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=2031987080]
+[node name="AnswerTwo" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices"]
+custom_minimum_size = Vector2(0, 53)
 layout_mode = 2
+theme_type_variation = &"AnswerButton"
+alignment = 0
 
-[node name="AnswerThree" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=616468334]
+[node name="AnswerThree" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices"]
+custom_minimum_size = Vector2(0, 53)
 layout_mode = 2
+theme_type_variation = &"AnswerButton"
+alignment = 0
 
-[node name="ExactAnswer" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=415870204]
+[node name="ExactAnswer" type="HFlowContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices"]
 visible = false
 layout_mode = 2
 
-[node name="Numerator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=1940920892]
+[node name="Fields" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices/ExactAnswer"]
 layout_mode = 2
-size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="Numerator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices/ExactAnswer/Fields"]
+custom_minimum_size = Vector2(97, 44)
+layout_mode = 2
 placeholder_text = "Numerator"
 
-[node name="Denominator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=1234400900]
+[node name="Slash" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices/ExactAnswer/Fields"]
 layout_mode = 2
-size_flags_horizontal = 3
+text = "/"
+
+[node name="Denominator" type="LineEdit" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices/ExactAnswer/Fields"]
+custom_minimum_size = Vector2(112, 44)
+layout_mode = 2
 placeholder_text = "Denominator"
 
-[node name="Unit" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=32147621]
+[node name="Unit" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices/ExactAnswer/Fields"]
 layout_mode = 2
+theme_type_variation = &"MetricLabel"
 
-[node name="SubmitExact" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/ExactAnswer" unique_id=1263834695]
+[node name="SubmitExact" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/Choices/ExactAnswer"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
+theme_type_variation = &"PrimaryButton"
 text = "Submit answer"
 
-[node name="PracticeOffer" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1672703768]
+[node name="HintPanel" type="PanelContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout"]
+visible = false
+custom_minimum_size = Vector2(258, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HintCard"
+size_flags_stretch_ratio = 1.75
+
+[node name="Body" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HintTitle" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body"]
+layout_mode = 2
+theme_type_variation = &"HintHeading"
+text = "Repair hint"
+
+[node name="FractionGroups" type="HFlowContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body"]
 visible = false
 layout_mode = 2
 
-[node name="Prompt" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer" unique_id=1499772078]
+[node name="NumberLine" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body"]
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
-text = "Try a practice question or keep working on this repair."
+theme_type_variation = &"MetricLabel"
+autowrap_mode = 3
 
-[node name="PracticeActions" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer" unique_id=94516659]
-layout_mode = 2
-
-[node name="PracticeButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions" unique_id=1214108938]
-layout_mode = 2
-text = "Try practice"
-
-[node name="KeepTryingButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/PracticeOffer/PracticeActions" unique_id=133817719]
-layout_mode = 2
-text = "Keep trying"
-
-[node name="Feedback" type="Label" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=801049174]
-layout_mode = 2
-
-[node name="HintButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=579122703]
-layout_mode = 2
-text = "Show hint"
-
-[node name="HintPanel" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1655525079]
-layout_mode = 2
-
-[node name="NumberLine" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=1014144268]
-layout_mode = 2
-
-[node name="MeasurementHint" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=22858957]
+[node name="MeasurementHint" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body"]
 visible = false
 layout_mode = 2
 
-[node name="MeasurementStrip" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint" unique_id=1489695320]
+[node name="MeasurementStrip" type="HBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body/MeasurementHint"]
 layout_mode = 2
+theme_override_constants/separation = 3
 
-[node name="MeasurementCaption" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel/MeasurementHint" unique_id=1410434644]
+[node name="MeasurementCaption" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body/MeasurementHint"]
+custom_minimum_size = Vector2(196, 0)
 layout_mode = 2
+theme_type_variation = &"Muted"
+autowrap_mode = 3
 
-[node name="RatioTable" type="GridContainer" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=1172115907]
+[node name="RatioTable" type="GridContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body"]
 visible = false
 layout_mode = 2
 columns = 2
 
-[node name="HintText" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/HintPanel" unique_id=286697534]
+[node name="HintText" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/AnswerLayout/HintPanel/Body"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="Feedback" type="PanelContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"FeedbackCard"
+
+[node name="Message" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/Feedback"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+theme_type_variation = &"FeedbackText"
+autowrap_mode = 3
+
+[node name="PracticeOffer" type="PanelContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"HintCard"
+
+[node name="Body" type="VBoxContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/PracticeOffer"]
 layout_mode = 2
 
-[node name="ConfirmRepairButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=1262210897]
+[node name="Prompt" type="Label" parent="Page/BoardScroll/Content/ChallengePanel/Body/PracticeOffer/Body"]
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-text = "Confirm repair"
+text = "Try a practice question or keep working on this repair."
+autowrap_mode = 3
 
-[node name="BackButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel" unique_id=247050943]
+[node name="PracticeActions" type="HFlowContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body/PracticeOffer/Body"]
+layout_mode = 2
+
+[node name="PracticeButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/PracticeOffer/Body/PracticeActions"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Try practice"
+
+[node name="KeepTryingButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/PracticeOffer/Body/PracticeActions"]
+custom_minimum_size = Vector2(0, 37)
+layout_mode = 2
+text = "Keep trying"
+
+[node name="Controls" type="HFlowContainer" parent="Page/BoardScroll/Content/ChallengePanel/Body"]
+layout_mode = 2
+alignment = 2
+
+[node name="BackButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/Controls"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Back to board"
 
-[node name="DebriefPanel" type="VBoxContainer" parent="Page" unique_id=76848446]
+[node name="HintButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/Controls"]
+custom_minimum_size = Vector2(0, 37)
+layout_mode = 2
+text = "Show hint"
+
+[node name="ConfirmRepairButton" type="Button" parent="Page/BoardScroll/Content/ChallengePanel/Body/Controls"]
+visible = false
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_type_variation = &"PrimaryButton"
+text = "Confirm repair"
+
+[node name="Footer" type="HFlowContainer" parent="Page/BoardScroll/Content"]
 layout_mode = 2
 
-[node name="DebriefTitle" type="Label" parent="Page/DebriefPanel" unique_id=1146960844]
+[node name="MissionSelection" type="Button" parent="Page/BoardScroll/Content/Footer"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
+text = "Mission selection"
+
+[node name="RestartButton" type="Button" parent="Page/BoardScroll/Content/Footer"]
+custom_minimum_size = Vector2(0, 37)
+layout_mode = 2
+text = "Restart mission"
+
+[node name="DebriefPanel" type="HFlowContainer" parent="Page/BoardScroll/Content"]
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 16
+
+[node name="MissionMap" type="Control" parent="Page/BoardScroll/Content/DebriefPanel"]
+custom_minimum_size = Vector2(282, 330)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.55
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="Results" type="PanelContainer" parent="Page/BoardScroll/Content/DebriefPanel"]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_type_variation = &"Card"
+
+[node name="Body" type="VBoxContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results"]
+layout_mode = 2
+
+[node name="DebriefTitle" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_type_variation = &"Heading"
 text = "Clinic resupplied"
+autowrap_mode = 3
 
-[node name="DebriefSummary" type="Label" parent="Page/DebriefPanel" unique_id=1918568643]
+[node name="DebriefSummary" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body"]
+visible = false
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_type_variation = &"Muted"
+autowrap_mode = 3
+
+[node name="Facts" type="VBoxContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Crates" type="HBoxContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="State" type="PanelContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Crates"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"StatusOpen"
+
+[node name="Check" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Crates/State"]
+layout_mode = 2
+theme_type_variation = &"CheckText"
+text = "✓"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Crates"]
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ResultText"
+autowrap_mode = 3
+
+[node name="Crossing" type="HBoxContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="State" type="PanelContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Crossing"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"StatusOpen"
+
+[node name="Check" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Crossing/State"]
+layout_mode = 2
+theme_type_variation = &"CheckText"
+text = "✓"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Crossing"]
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ResultText"
+autowrap_mode = 3
+
+[node name="Trips" type="HBoxContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="State" type="PanelContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Trips"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"StatusOpen"
+
+[node name="Check" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Trips/State"]
+layout_mode = 2
+theme_type_variation = &"CheckText"
+text = "✓"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Trips"]
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ResultText"
+autowrap_mode = 3
+
+[node name="Timber" type="HBoxContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="State" type="PanelContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Timber"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"StatusOpen"
+
+[node name="Check" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Timber/State"]
+layout_mode = 2
+theme_type_variation = &"CheckText"
+text = "✓"
+horizontal_alignment = 1
+
+[node name="Value" type="Label" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Facts/Timber"]
+custom_minimum_size = Vector2(148, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"ResultText"
+autowrap_mode = 3
+
+[node name="DebriefJobs" type="RichTextLabel" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body"]
+layout_mode = 2
+fit_content = true
+scroll_active = false
+
+[node name="Controls" type="HFlowContainer" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body"]
 layout_mode = 2
 
-[node name="DebriefJobs" type="RichTextLabel" parent="Page/DebriefPanel" unique_id=1116894408]
-custom_minimum_size = Vector2(0, 120)
+[node name="ReplayButton" type="Button" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Controls"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-focus_mode = 2
-
-[node name="ReplayButton" type="Button" parent="Page/DebriefPanel" unique_id=884179607]
-layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PrimaryButton"
 text = "Replay mission"
 
-[node name="MissionSelection" type="Button" parent="Page/DebriefPanel" unique_id=2005509628]
+[node name="MissionSelection" type="Button" parent="Page/BoardScroll/Content/DebriefPanel/Results/Body/Controls"]
+custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Mission selection"

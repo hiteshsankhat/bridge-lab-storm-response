@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://UI/mission_theme.tres" id="1"]
+[ext_resource type="Texture2D" path="res://Assets/bridge-lab.png" id="2"]
+[ext_resource type="Script" path="res://Scripts/MissionHeader.cs" id="3"]
+
+[node name="Header" type="PanelContainer"]
+theme = ExtResource("1")
+theme_type_variation = &"Banner"
+script = ExtResource("3")
+
+[node name="Bar" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 11
+
+[node name="BrandIcon" type="TextureRect" parent="Bar"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Brand" type="Label" parent="Bar"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HeaderTitle"
+text = "Bridge Lab: Storm Response"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Context" type="Label" parent="Bar"]
+custom_minimum_size = Vector2(101, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.47
+theme_type_variation = &"HeaderContext"
+text = "Mission selection"
+horizontal_alignment = 2
+vertical_alignment = 1
+autowrap_mode = 3
