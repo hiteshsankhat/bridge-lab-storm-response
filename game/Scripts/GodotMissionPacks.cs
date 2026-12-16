@@ -122,6 +122,8 @@ public static class GodotMissionPacks
 
     public static void OpenLocalPacks(SceneTree tree) => OpenBoard(tree, new LocalPacksMenu());
 
+    public static void OpenHistory(SceneTree tree) => OpenBoard(tree, new MissionHistory());
+
     public static void ReturnFromMission(SceneTree tree, MissionLaunch? launch)
     {
         if (launch?.EditorDraftId is { } draftId)

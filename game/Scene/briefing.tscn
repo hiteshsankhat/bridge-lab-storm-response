@@ -194,12 +194,3 @@ text = "Classroom"
 custom_minimum_size = Vector2(0, 37)
 layout_mode = 2
 text = "Mission history"
-toggle_mode = true
-
-[node name="HistoryText" type="RichTextLabel" parent="Page/MenuScroll/Content"]
-visible = false
-custom_minimum_size = Vector2(0, 124)
-layout_mode = 2
-fit_content = true
-scroll_active = false
-focus_mode = 2

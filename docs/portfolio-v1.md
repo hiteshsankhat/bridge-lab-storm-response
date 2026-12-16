@@ -15,7 +15,7 @@ The service applies its versioned migrations on startup. It reads the developmen
 
 1. Open [Teacher sign-in](http://127.0.0.1:5080/Login). Sign in as `demo-teacher` with the password you provided.
 2. Assign **Clinic Crossing** and choose the published version.
-3. Run the Godot project. Select **Classroom**, enter `BRIDGE-LAB` and a learner alias, then select **Join class**. **Refresh and download assignments** updates the offline cache.
+3. Run the Godot project. Select **Classroom**, enter `BRIDGE-LAB` and a learner alias, then select **Join class**. **Refresh assignments** updates the offline cache.
 4. Stop the web service. Close and reopen the game, open **Classroom**, and complete the downloaded assignment.
 5. Start the same web service again. The client retries the saved batch automatically. Refresh the teacher report and compare its completion and skill counts with the debrief.
 

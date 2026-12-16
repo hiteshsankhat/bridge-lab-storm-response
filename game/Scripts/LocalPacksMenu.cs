@@ -11,54 +11,79 @@ public partial class LocalPacksMenu : Control
 {
     public override void _Ready()
     {
-        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var page = new MarginContainer();
-        AddChild(page);
-        page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        foreach (string side in new[] { "left", "top", "right", "bottom" })
+        var page = MenuPage.Mount(this, "Local packs");
+        (MissionPack Pack, PackMission Mission)[] entries;
+        try
         {
-            page.AddThemeConstantOverride($"margin_{side}", 24);
+            entries = GodotMissionPacks.LoadLocalPacks()
+                .SelectMany(pack => pack.Missions.Select(mission => (Pack: pack, Mission: mission))).ToArray();
         }
-        var scroll = new ScrollContainer { FollowFocus = true };
-        page.AddChild(scroll);
-        var content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        scroll.AddChild(content);
-        var title = new Label { Text = "Local Packs" };
-        title.AddThemeFontSizeOverride("font_size", 30);
-        content.AddChild(title);
-        var list = new OptionButton();
-        content.AddChild(list);
-        var details = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        content.AddChild(details);
-        var start = new Button { Text = "Play exported mission", Disabled = true };
-        var resume = new Button { Text = "Resume exported mission", Visible = false };
-        var back = new Button { Text = "Mission selection" };
-        content.AddChild(start);
-        content.AddChild(resume);
-        content.AddChild(back);
-        back.Pressed += () => GetTree().ChangeSceneToFile(GodotMissionPacks.BriefingPath);
-
-        var launch = GodotMissionPacks.LocalLaunch();
-        var store = new ClinicSaveStore(launch.DatabasePath);
-        var entries = GodotMissionPacks.LoadLocalPacks()
-            .SelectMany(pack => pack.Missions.Select(mission => (Pack: pack, Mission: mission))).ToArray();
-        foreach (var entry in entries)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            list.AddItem($"{entry.Mission.Title} · {entry.Pack.Id} v{entry.Pack.Version}");
-        }
-        if (entries.Length == 0)
-        {
-            list.Hide();
-            details.Text = "Export a validated mission from the Mission Editor to play it here.";
-            back.GrabFocus();
+            page.ShowStatus($"Could not read local packs. {error.Message}", warning: true);
+            page.Back.GrabFocus();
             return;
         }
 
+        if (entries.Length == 0)
+        {
+            var empty = MenuPage.AddCard(page.Body);
+            MenuPage.AddText(empty, "No exported missions yet", "SectionTitle");
+            MenuPage.AddText(empty, "Export a validated mission from the Mission Editor to play it here.", "Subheading");
+            var editor = MenuPage.AddAction(empty, "Open Mission Editor", primary: true);
+            editor.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+            editor.Pressed += () => GodotMissionPacks.OpenEditor(GetTree());
+            editor.GrabFocus();
+            return;
+        }
+
+        var layout = new HFlowContainer();
+        page.Body.AddChild(layout);
+        var details = MenuPage.AddCard(layout, minimumWidth: 296);
+        MenuPage.AddText(details, "Exported mission", "SectionTitle");
+        var list = new OptionButton
+        {
+            CustomMinimumSize = new Vector2(0, 42),
+            FitToLongestItem = false,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis
+        };
+        details.AddChild(list);
+        foreach (var (pack, mission) in entries)
+            list.AddItem($"{mission.Title} · {pack.Id} v{pack.Version}");
+
+        details.AddChild(new HSeparator());
+        var title = MenuPage.AddText(details, "", "Prompt");
+        var version = MenuPage.AddText(details, "", "Muted");
+        var briefing = MenuPage.AddText(details, "", "Subheading");
+        var actions = new HFlowContainer();
+        details.AddChild(actions);
+        var start = MenuPage.AddAction(actions, "Play exported mission", primary: true);
+        var resume = MenuPage.AddAction(actions, "Resume saved attempt");
+        var mapCard = MenuPage.AddCard(layout, minimumWidth: 282);
+        MenuPage.AddText(mapCard, "Mission map", "SectionTitle");
+        var preview = new MissionMapView
+        {
+            CustomMinimumSize = new Vector2(240, 300),
+            ClipContents = true,
+            MouseFilter = MouseFilterEnum.Ignore
+        };
+        mapCard.AddChild(preview);
+
+        var launch = GodotMissionPacks.LocalLaunch();
+        var store = new ClinicSaveStore(launch.DatabasePath);
         SavedClinicAttempt? saved = null;
         void Select(int index)
         {
             var (pack, mission) = entries[index];
-            details.Text = mission.Briefing;
+            page.ShowStatus("");
+            title.Text = mission.Title;
+            version.Text = $"{pack.Id} · Pack version {pack.Version}";
+            briefing.Text = mission.Briefing;
+            if (mission.UsesCampaignRules)
+                preview.SetMission(mission);
+            else
+                preview.SetBoard(MissionPackLoader.BuildBoard(pack, mission.Id));
+
             saved = null;
             try
             {
@@ -66,13 +91,13 @@ public partial class LocalPacksMenu : Control
             }
             catch (Exception error) when (error is SqliteException or JsonException or InvalidDataException)
             {
-                details.Text = error.Message;
+                page.ShowStatus($"Could not read the saved attempt. {error.Message}", warning: true);
             }
             resume.Visible = saved is not null;
-            if (saved?.Snapshot.Metadata is { } metadata)
-            {
-                resume.Text = $"Resume exported mission · v{metadata.PackVersion}";
-            }
+            if (saved?.Snapshot.Metadata is { } metadata && metadata.PackVersion != pack.Version)
+                resume.Text = $"Resume saved attempt · v{metadata.PackVersion}";
+            else
+                resume.Text = "Resume saved attempt";
         }
 
         void Open(SavedClinicAttempt? attempt)
@@ -87,9 +112,9 @@ public partial class LocalPacksMenu : Control
                 }
                 GodotMissionPacks.OpenMission(GetTree(), pack, mission, attempt, launch);
             }
-            catch (Exception error) when (error is IOException or InvalidDataException)
+            catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException)
             {
-                details.Text = error.Message;
+                page.ShowStatus(error.Message, warning: true);
             }
         }
 
@@ -97,7 +122,6 @@ public partial class LocalPacksMenu : Control
         Select(0);
         list.GrabFocus();
         list.ItemSelected += index => Select((int)index);
-        start.Disabled = false;
         start.Pressed += () => Open(null);
         resume.Pressed += () =>
         {

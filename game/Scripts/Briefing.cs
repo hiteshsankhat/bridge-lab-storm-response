@@ -3,7 +3,6 @@
 using Godot;
 using Microsoft.Data.Sqlite;
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -27,12 +26,9 @@ public partial class Briefing : Control
 		};
 		var start = brief.GetNode<Button>("Actions/StartButton");
 		var resume = brief.GetNode<Button>("Actions/ResumeButton");
-		var historyButton = content.GetNode<Button>("Authoring/HistoryButton");
-		var historyText = content.GetNode<RichTextLabel>("HistoryText");
 		var status = content.GetNode<Label>("LoadStatus");
 		var store = new ClinicSaveStore(ProjectSettings.GlobalizePath(ClinicSaveStore.DatabasePath));
 		var buttonGroup = new ButtonGroup();
-		var titles = new Dictionary<(string Pack, string Mission), string>();
 		MissionPackReference? selected = null;
 		SavedClinicAttempt? saved = null;
 
@@ -46,6 +42,7 @@ public partial class Briefing : Control
 		content.GetNode<Button>("Authoring/MissionEditor").Pressed += () => GodotMissionPacks.OpenEditor(GetTree());
 		content.GetNode<Button>("Authoring/LocalPacks").Pressed += () => GodotMissionPacks.OpenLocalPacks(GetTree());
 		content.GetNode<Button>("Authoring/Classroom").Pressed += () => GodotMissionPacks.OpenClassroom(GetTree());
+		content.GetNode<Button>("Authoring/HistoryButton").Pressed += () => GodotMissionPacks.OpenHistory(GetTree());
 
 		void Select(MissionPackReference reference, MissionPack pack, PackMission mission)
 		{
@@ -136,7 +133,6 @@ public partial class Briefing : Control
 				var (pack, mission) = GodotMissionPacks.LoadMission(reference);
 				var key = (reference.PackId, reference.MissionId);
 				bool complete = completed.Contains(key);
-				titles[key] = mission.Title;
 				var button = new Button
 				{
 					Text = unlocked
@@ -169,76 +165,5 @@ public partial class Briefing : Control
 		{
 			ShowError(error);
 		}
-
-		historyButton.Toggled += visible =>
-		{
-			historyText.Visible = visible;
-			if (!visible)
-			{
-				return;
-			}
-
-			try
-			{
-				var entries = store.LoadRecentAttempts().Concat(store.LoadRecentAttempts(completedOnly: true))
-					.DistinctBy(entry => entry.Attempt.AttemptId).OrderByDescending(entry => entry.UpdatedAt).ToArray();
-				historyText.Text = entries.Length == 0 ? "No mission attempts yet."
-					: string.Join("\n\n", entries.Select(entry => FormatHistory(entry, titles)));
-				historyText.ScrollToLine(0);
-			}
-			catch (Exception error) when (error is SqliteException or JsonException or IOException or InvalidOperationException)
-			{
-				historyText.Text = "Could not load mission history.";
-				GD.PushError(error.Message);
-			}
-		};
 	}
-
-	private static string FormatHistory(ClinicHistoryEntry entry,
-		IReadOnlyDictionary<(string Pack, string Mission), string> titles)
-	{
-		var attempt = entry.Attempt;
-		var metadata = attempt.Snapshot.Metadata;
-		var key = (metadata?.PackId ?? "bridge-lab-core", metadata?.MissionId ?? "clinic-crossing");
-		var title = titles.GetValueOrDefault(key, key.Item2);
-		var state = attempt.IsComplete ? "Completed" : attempt.Snapshot.Campaign?.DeadEnd is not null ? "Dead end" : "Unfinished";
-		var heading = $"{entry.UpdatedAt.ToLocalTime():g} · {title} · {state}";
-		if (attempt.Snapshot.Campaign is { } campaign)
-		{
-			return heading + FormatSkills(campaign.Results.Select(result => (result.SkillId, result.Outcome)));
-		}
-
-		var jobs = (attempt.Snapshot.ClosedJobs ?? []).Where(entry => entry.Job.IsSolved)
-			.DistinctBy(entry => entry.Job.JobRunId ?? entry.Job.Crossing.ToString()).ToArray();
-		if (jobs.Length == 0)
-		{
-			return heading + (string.IsNullOrEmpty(attempt.RepairOutcome) ? "" : $" · {attempt.RepairOutcome}");
-		}
-
-		try
-		{
-			var board = GodotMissionPacks.Load(attempt);
-			return heading + FormatSkills(jobs.Select(entry =>
-				(board.GetRoute(entry.Job.Crossing).Challenge.SkillId, entry.Job.Outcome)));
-		}
-		catch (Exception error) when (error is IOException or InvalidDataException)
-		{
-			return heading + "\nSkill details unavailable.";
-		}
-	}
-
-	public static string FormatSkills(IEnumerable<(string SkillId, string Outcome)> outcomes) =>
-		string.Concat(outcomes.GroupBy(entry => entry.SkillId).OrderBy(group => group.Key).Select(group =>
-			$"\n{SkillName(group.Key)} · Independent {group.Count(entry => entry.Outcome == "Independent")}" +
-			$" · Supported {group.Count(entry => entry.Outcome == "Supported")}"));
-
-	private static string SkillName(string id) => id switch
-	{
-		"equivalent_fractions" => "Equivalent fractions",
-		"fraction_addition" => "Fraction addition",
-		"fraction_subtraction" => "Fraction subtraction",
-		"unit_rates" => "Unit rates",
-		"scaling_ratios" => "Scaling ratios",
-		_ => id.Replace('_', ' ')
-	};
 }

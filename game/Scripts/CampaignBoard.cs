@@ -334,7 +334,7 @@ public partial class CampaignBoard : Control
                 AddFact(facts, $"{Amount(progress.Water, "water unit")} · {Amount(progress.Blankets, "blanket")} left");
                 AddFact(facts, progress.BonusMet ? "One-trip bonus earned" : "One-trip bonus incomplete", progress.BonusMet);
             }
-            skills.Text = Briefing.FormatSkills(progress.Results.Select(item => (item.SkillId, item.Outcome))).TrimStart();
+            skills.Text = MissionHistory.FormatSkills(progress.Results.Select(item => (item.SkillId, item.Outcome)));
             skills.Visible = skills.Text.Length > 0;
             scroll.ScrollVertical = 0;
             replay.GrabFocus();

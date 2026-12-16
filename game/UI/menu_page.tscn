@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://UI/mission_theme.tres" id="1"]
+[ext_resource type="PackedScene" path="res://UI/mission_header.tscn" id="2"]
+[ext_resource type="Script" path="res://Scripts/MenuPage.cs" id="3"]
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(0.980392, 0.964706, 0.92549, 1)
+
+[node name="MenuPage" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1")
+theme_override_constants/separation = 0
+script = ExtResource("3")
+
+[node name="Header" parent="." instance=ExtResource("2")]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+
+[node name="Paper" type="PanelContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("paper")
+
+[node name="Margins" type="MarginContainer" parent="Paper"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Scroll" type="ScrollContainer" parent="Paper/Margins"]
+layout_mode = 2
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Paper/Margins/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="Toolbar" type="HFlowContainer" parent="Paper/Margins/Scroll/Content"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Paper/Margins/Scroll/Content/Toolbar"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+autowrap_mode = 3
+
+[node name="Back" type="Button" parent="Paper/Margins/Scroll/Content/Toolbar"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Mission selection"
+
+[node name="Notice" type="PanelContainer" parent="Paper/Margins/Scroll/Content"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"FeedbackCard"
+
+[node name="Message" type="Label" parent="Paper/Margins/Scroll/Content/Notice"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+theme_type_variation = &"FeedbackText"
+autowrap_mode = 3
+
+[node name="Body" type="VBoxContainer" parent="Paper/Margins/Scroll/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16

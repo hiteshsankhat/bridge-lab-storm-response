@@ -14,30 +14,34 @@ public partial class ClassroomMenu : Control
 {
     public override void _Ready()
     {
-        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        var page = new MarginContainer();
-        page.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        foreach (string edge in new[] { "left", "right", "top", "bottom" })
-            page.AddThemeConstantOverride($"margin_{edge}", 24);
-        AddChild(page);
-        var scroll = new ScrollContainer { FollowFocus = true, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
-        page.AddChild(scroll);
-        var content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        content.AddThemeConstantOverride("separation", 10);
-        scroll.AddChild(content);
+        var page = MenuPage.Mount(this, "Classroom");
+        var enrollment = MenuPage.AddCard(page.Body);
+        MenuPage.AddText(enrollment, "Join a classroom", "SectionTitle");
+        var address = AddField(enrollment, "Classroom service address", "https://…", "http://127.0.0.1:5080");
+        var credentials = new HFlowContainer();
+        enrollment.AddChild(credentials);
+        var code = AddField(credentials, "Join code", "Code from your teacher", limit: 64);
+        var alias = AddField(credentials, "Classroom alias", "Name shown to your teacher", limit: 32);
+        var join = MenuPage.AddAction(enrollment, "Join class", primary: true);
+        join.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
-        var heading = new Label { Text = "Classroom" };
-        heading.AddThemeFontSizeOverride("font_size", 30);
-        content.AddChild(heading);
-        var status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(200, 0) };
-        content.AddChild(status);
-        var syncStatus = new Label();
-        content.AddChild(syncStatus);
-        var pane = new VBoxContainer();
-        content.AddChild(pane);
-        var back = new Button { Text = "Mission selection" };
-        content.AddChild(back);
-        back.Pressed += () => GetTree().ChangeSceneToFile(GodotMissionPacks.BriefingPath);
+        var dashboard = new VBoxContainer { Visible = false };
+        page.Body.AddChild(dashboard);
+        var summary = new HFlowContainer();
+        dashboard.AddChild(summary);
+        var membership = MenuPage.AddCard(summary, minimumWidth: 240);
+        var classroom = MenuPage.AddText(membership, "", "SectionTitle");
+        var learner = MenuPage.AddText(membership, "", "Subheading");
+        var syncCard = MenuPage.AddCard(summary, "MetricCard", minimumWidth: 235);
+        MenuPage.AddText(syncCard, "Results sync", "MetricLabel");
+        var syncStatus = MenuPage.AddText(syncCard, "Checking local results…", "Muted");
+
+        var assignmentsBar = new HFlowContainer();
+        dashboard.AddChild(assignmentsBar);
+        MenuPage.AddText(assignmentsBar, "Downloaded assignments", "SectionTitle");
+        var refresh = MenuPage.AddAction(assignmentsBar, "Refresh assignments");
+        var assignmentsList = new VBoxContainer();
+        dashboard.AddChild(assignmentsList);
 
         var timer = new Timer { WaitTime = 2, Autostart = true };
         AddChild(timer);
@@ -46,136 +50,180 @@ public partial class ClassroomMenu : Control
 
         void ReportPending()
         {
-            if (!busy && session is not null)
+            if (session is null)
+                return;
+
+            try
             {
-                try
-                {
-                    bool pending = ClassroomClient.Store(session).PendingClassroomEvents().Count > 0;
-                    syncStatus.Text = pending ? "Results waiting to sync. Reconnect to upload them." : "No results waiting to sync.";
-                }
-                catch (SqliteException)
-                {
-                    syncStatus.Text = "Could not read local sync status.";
-                }
+                bool pending = ClassroomClient.Store(session).PendingClassroomEvents().Count > 0;
+                syncStatus.Text = pending ? "Results waiting to sync. Reconnect to upload them." : "No results waiting to sync.";
+            }
+            catch (Exception error) when (error is SqliteException or IOException or UnauthorizedAccessException)
+            {
+                syncStatus.Text = "Could not read local sync status.";
             }
         }
 
-        void ShowAssignments(Assignment[] assignments)
+        void ShowClassroom(ClassroomSession joined)
         {
-            foreach (Node child in pane.GetChildren())
+            enrollment.GetParent<PanelContainer>().Hide();
+            classroom.Text = joined.Member.Classroom;
+            learner.Text = $"Signed in as {joined.Member.Alias}";
+            dashboard.Show();
+            ReportPending();
+        }
+
+        void ShowAssignments(ClassroomSession joined, Assignment[] assignments)
+        {
+            var store = ClassroomClient.Store(joined);
+            var entries = assignments.Select(assignment =>
             {
-                pane.RemoveChild(child);
+                var reference = new MissionPackReference(assignment.PackId, assignment.PackVersion, assignment.MissionId);
+                return (Assignment: assignment, Saved: store.LoadLatestInProgress(reference, assignment.Id));
+            }).ToArray();
+            foreach (Node child in assignmentsList.GetChildren())
+            {
+                assignmentsList.RemoveChild(child);
                 child.QueueFree();
             }
-            if (session is not { } joined)
-                return;
 
-            heading.Text = $"{joined.Member.Classroom} · {joined.Member.Alias}";
-            var refresh = AddButton(pane, "Refresh and download assignments");
-            Press(refresh, async () =>
+            if (entries.Length == 0)
             {
-                var updated = await ClassroomClient.RefreshAsync(joined);
-                if (IsInsideTree())
-                    ShowAssignments(updated);
-            });
-            if (assignments.Length == 0)
-                pane.AddChild(new Label { Text = "No downloaded assignments." });
+                var empty = MenuPage.AddCard(assignmentsList);
+                MenuPage.AddText(empty, "No downloaded assignments yet", "MetricLabel");
+                MenuPage.AddText(empty, "Refresh to check for assignments from your teacher.", "Muted");
+            }
 
-            foreach (var assignment in assignments)
+            foreach (var (assignment, saved) in entries)
             {
+                var card = MenuPage.AddCard(assignmentsList);
                 var row = new HFlowContainer();
-                pane.AddChild(row);
-                row.AddChild(new Label { Text = $"{assignment.Title} · v{assignment.PackVersion}" });
-                var reference = new MissionPackReference(assignment.PackId, assignment.PackVersion, assignment.MissionId);
-                var saved = ClassroomClient.Store(joined).LoadLatestInProgress(reference, assignment.Id);
-                void Open(SavedClinicAttempt? attempt)
+                card.AddChild(row);
+                var details = new VBoxContainer
+                {
+                    CustomMinimumSize = new Vector2(200, 0),
+                    SizeFlagsHorizontal = SizeFlags.ExpandFill
+                };
+                details.AddThemeConstantOverride("separation", 2);
+                row.AddChild(details);
+                MenuPage.AddText(details, assignment.Title, "MetricLabel");
+                string state = saved is null ? "Available offline" : "Saved attempt available";
+                MenuPage.AddText(details, $"Pack version {assignment.PackVersion} · {state}", "Muted");
+
+                Task Open(SavedClinicAttempt? attempt)
                 {
                     var pack = ClassroomClient.LoadPack(joined, assignment);
                     GodotMissionPacks.OpenMission(GetTree(), pack, MissionPackLoader.GetMission(pack, assignment.MissionId),
                         attempt, new MissionLaunch(ClassroomClient.Database(joined), AssignmentId: assignment.Id));
+                    return Task.CompletedTask;
                 }
 
-                Press(AddButton(row, "Start"), () => { Open(null); return Task.CompletedTask; });
+                var actions = new HBoxContainer();
+                row.AddChild(actions);
+                Press(MenuPage.AddAction(actions, "Start", primary: saved is null), "Opening assignment…", () => Open(null));
                 if (saved is not null)
-                    Press(AddButton(row, "Resume"), () => { Open(saved); return Task.CompletedTask; });
+                    Press(MenuPage.AddAction(actions, "Resume", primary: true), "Opening saved attempt…", () => Open(saved));
             }
-            refresh.GrabFocus();
         }
 
-        void Press(Button button, Func<Task> action) => button.Pressed += async () =>
+        void Press(Button button, string progress, Func<Task> action) => button.Pressed += async () =>
         {
             if (busy)
                 return;
             busy = true;
-            pane.ProcessMode = ProcessModeEnum.Disabled;
+            page.Body.ProcessMode = ProcessModeEnum.Disabled;
+            page.ShowStatus(progress);
             try
             {
                 await action();
                 if (IsInsideTree())
-                    status.Text = "";
+                    page.ShowStatus("");
             }
             catch (Exception error) when (error is HttpRequestException or OperationCanceledException or IOException or
                 JsonException or SqliteException or InvalidDataException or UnauthorizedAccessException)
             {
                 if (IsInsideTree())
-                    status.Text = error is HttpRequestException or OperationCanceledException
-                        ? "The classroom service is unavailable. Downloaded assignments are ready offline." : error.Message;
+                {
+                    string message = error is HttpRequestException or OperationCanceledException
+                        ? session is null ? "Could not reach the classroom service. Check the address and try again."
+                            : "The classroom service is unavailable. You can still open downloaded assignments."
+                        : error.Message;
+                    page.ShowStatus(message, warning: true);
+                }
             }
             finally
             {
                 if (IsInsideTree())
-                    pane.ProcessMode = ProcessModeEnum.Inherit;
+                {
+                    page.Body.ProcessMode = ProcessModeEnum.Inherit;
+                    if (GetViewport().GuiGetFocusOwner() != page.Back)
+                        (button.IsVisibleInTree() ? button : refresh).GrabFocus();
+                }
                 busy = false;
             }
         };
 
-        timer.Timeout += ReportPending;
-        try
+        async Task RefreshAssignments(ClassroomSession joined)
         {
-            session = ClassroomClient.LoadSession();
-            if (session is not null)
-            {
-                ShowAssignments(ClassroomClient.CachedAssignments(session));
-                ReportPending();
-                return;
-            }
-        }
-        catch (Exception error) when (error is IOException or JsonException or SqliteException or UnauthorizedAccessException)
-        {
-            status.Text = "Could not read the saved classroom session.";
+            var assignments = await ClassroomClient.RefreshAsync(joined);
+            if (IsInsideTree())
+                ShowAssignments(joined, assignments);
         }
 
-        var address = AddField(pane, "Classroom service address", "http://127.0.0.1:5080");
-        var code = AddField(pane, "Join code", "", 64);
-        var alias = AddField(pane, "Classroom alias", "", 32);
-        Press(AddButton(pane, "Join class"), async () =>
+        timer.Timeout += ReportPending;
+        Press(refresh, "Checking for assignments…", () => RefreshAssignments(session!));
+        Press(join, "Joining classroom…", async () =>
         {
             if (string.IsNullOrWhiteSpace(code.Text) || string.IsNullOrWhiteSpace(alias.Text))
                 throw new InvalidDataException("Enter both a join code and an alias.");
             session = await ClassroomClient.JoinAsync(address.Text, code.Text, alias.Text);
             if (IsInsideTree())
             {
-                ShowAssignments([]);
-                var assignments = await ClassroomClient.RefreshAsync(session);
-                if (IsInsideTree())
-                    ShowAssignments(assignments);
+                ShowClassroom(session);
+                ShowAssignments(session, []);
+                page.ShowStatus("Downloading assignments…");
+                await RefreshAssignments(session);
             }
         });
-        code.GrabFocus();
+
+        try
+        {
+            session = ClassroomClient.LoadSession();
+            if (session is { } joined)
+            {
+                ShowClassroom(joined);
+                ShowAssignments(joined, ClassroomClient.CachedAssignments(joined));
+            }
+        }
+        catch (Exception error) when (error is IOException or JsonException or SqliteException or UnauthorizedAccessException)
+        {
+            page.ShowStatus(session is null ? "Could not read the saved classroom session." :
+                "Could not read downloaded assignments. Refresh to try again.", warning: true);
+        }
+        if (session is null)
+            code.GrabFocus();
+        else
+            refresh.GrabFocus();
     }
 
-    private static LineEdit AddField(Container parent, string label, string text, int limit = 200)
+    private static LineEdit AddField(Container parent, string label, string placeholder, string text = "", int limit = 200)
     {
-        parent.AddChild(new Label { Text = label });
-        var field = new LineEdit { Text = text, PlaceholderText = label, MaxLength = limit };
-        parent.AddChild(field);
+        var column = new VBoxContainer
+        {
+            CustomMinimumSize = new Vector2(220, 0),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill
+        };
+        column.AddThemeConstantOverride("separation", 4);
+        parent.AddChild(column);
+        MenuPage.AddText(column, label, "MetricLabel");
+        var field = new LineEdit
+        {
+            CustomMinimumSize = new Vector2(0, 42),
+            Text = text,
+            PlaceholderText = placeholder,
+            MaxLength = limit
+        };
+        column.AddChild(field);
         return field;
-    }
-
-    private static Button AddButton(Container parent, string text)
-    {
-        var button = new Button { Text = text };
-        parent.AddChild(button);
-        return button;
     }
 }
