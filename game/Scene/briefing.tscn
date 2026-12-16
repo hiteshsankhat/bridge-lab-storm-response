@@ -6,7 +6,7 @@
 
 [ext_resource type="PackedScene" path="res://UI/mission_header.tscn" id="3"]
 
-[ext_resource type="Script" path="res://Scripts/ClinicMapView.cs" id="4"]
+[ext_resource type="Script" path="res://Scripts/MissionMapView.cs" id="4"]
 
 [node name="Briefing" type="Control"]
 layout_mode = 3
@@ -67,7 +67,7 @@ layout_mode = 2
 theme_override_constants/h_separation = 16
 
 [node name="Preview" type="Control" parent="Page/MenuScroll/Content/Overview"]
-custom_minimum_size = Vector2(282, 326)
+custom_minimum_size = Vector2(282, 374)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

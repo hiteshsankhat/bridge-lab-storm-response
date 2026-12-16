@@ -18,7 +18,7 @@ public partial class ClinicCrossing : Control
 		var content = boardScroll.GetNode<VBoxContainer>("Content");
 		var header = GetNode<Label>("Header/Bar/Context");
 		var boardSection = content.GetNode<VBoxContainer>("Board");
-		var missionMap = boardSection.GetNode<ClinicMapView>("Routes/MapPanel/MissionMap");
+		var missionMap = boardSection.GetNode<MissionMapView>("Routes/MapPanel/MissionMap");
 		var route = boardSection.GetNode<VBoxContainer>("Routes/RouteCard/Body");
 		var routeTitle = route.GetNode<Label>("RouteHeading/RouteTitle");
 		var routeStatus = route.GetNode<PanelContainer>("RouteStatus");
@@ -65,7 +65,7 @@ public partial class ClinicCrossing : Control
 		var statusCard = content.GetNode<PanelContainer>("ActionStatus");
 		var actionStatus = statusCard.GetNode<Label>("Message");
 		var debrief = content.GetNode<HFlowContainer>("DebriefPanel");
-		var debriefMap = debrief.GetNode<ClinicMapView>("MissionMap");
+		var debriefMap = debrief.GetNode<MissionMapView>("MissionMap");
 		var results = debrief.GetNode<VBoxContainer>("Results/Body");
 		var debriefSummary = results.GetNode<Label>("DebriefSummary");
 		var facts = results.GetNode<VBoxContainer>("Facts");
@@ -249,7 +249,7 @@ public partial class ClinicCrossing : Control
 			debriefTrips.Text = $"{mission.DeliveryTrips} delivery {trip}";
 			debriefTimber.Text = $"{TimberLengthText.Format(mission.Timber)} timber left";
 			debriefJobs.Text = FormatDebriefJobs();
-			debriefMap.SetProgress(mission.IsOpen(CrossingId.Footbridge), mission.IsOpen(CrossingId.CartCrossing),
+			debriefMap.SetClinicProgress(mission.IsOpen(CrossingId.Footbridge), mission.IsOpen(CrossingId.CartCrossing),
 				mission.DepotCrates, mission.ClinicCrates);
 			boardSection.Hide();
 			panel.Hide();
@@ -295,8 +295,8 @@ public partial class ClinicCrossing : Control
 			details.Text = $"Repair cost  {TimberLengthText.Format(crossing.RepairCost)}\nCapacity  {crossing.Capacity} {cargo}/trip";
 			footbridge.SetPressedNoSignal(id == CrossingId.Footbridge);
 			cart.SetPressedNoSignal(id == CrossingId.CartCrossing);
-			missionMap.SetProgress(mission.IsOpen(CrossingId.Footbridge), mission.IsOpen(CrossingId.CartCrossing),
-				mission.DepotCrates, mission.ClinicCrates, id);
+			missionMap.SetClinicProgress(mission.IsOpen(CrossingId.Footbridge), mission.IsOpen(CrossingId.CartCrossing),
+				mission.DepotCrates, mission.ClinicCrates, crossing.ContentId);
 
 			var repairRejection = mission.GetRepairRejection(id);
 			routeNote.Text = (isOpen ? mission.GetDeliveryRejection(id, 1) : repairRejection) ?? "";
@@ -527,8 +527,9 @@ public partial class ClinicCrossing : Control
 
 		footbridge.Pressed += () => SelectCrossing(CrossingId.Footbridge);
 		cart.Pressed += () => SelectCrossing(CrossingId.CartCrossing);
-		missionMap.CrossingPicked += id =>
+		missionMap.RoutePicked += routeId =>
 		{
+			var id = board.Routes.Single(item => item.ContentId == routeId).Id;
 			var button = id == CrossingId.Footbridge ? footbridge : cart;
 			if (!button.Disabled)
 			{

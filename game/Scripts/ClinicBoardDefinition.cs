@@ -170,7 +170,7 @@ public sealed class ClinicBoardDefinition
 
     public int GetObjectiveTarget(string id) => _objectiveTargets[id];
 
-    public bool IsWater(int x, int y) => _tiles[y][x] == '~';
+    internal IReadOnlyList<string> Terrain => Array.AsReadOnly(_tiles);
 
     public string[] BuildRows()
     {

@@ -1,5 +1,7 @@
 [gd_resource type="Theme" format=3]
 
+[ext_resource type="Texture2D" path="res://UI/quantity_arrows.png" id="1_arrows"]
+
 [sub_resource type="SystemFont" id="body_font"]
 font_names = PackedStringArray("Avenir Next", "Segoe UI", "Arial", "DejaVu Sans")
 
@@ -432,3 +434,8 @@ LineEdit/styles/focus = SubResource("focus")
 LineEdit/colors/font_color = Color(0.078431, 0.141176, 0.231373, 1)
 LineEdit/colors/font_uneditable_color = Color(0.282353, 0.352941, 0.368627, 1)
 LineEdit/colors/font_placeholder_color = Color(0.333333, 0.403922, 0.439216, 1)
+OptionButton/constants/arrow_margin = 12
+OptionButton/constants/modulate_arrow = 1
+SpinBox/constants/buttons_width = 25
+SpinBox/constants/field_and_buttons_separation = 4
+SpinBox/icons/updown = ExtResource("1_arrows")

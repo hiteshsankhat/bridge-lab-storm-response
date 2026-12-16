@@ -6,7 +6,7 @@
 
 [ext_resource type="PackedScene" path="res://UI/mission_header.tscn" id="3"]
 
-[ext_resource type="Script" path="res://Scripts/ClinicMapView.cs" id="4"]
+[ext_resource type="Script" path="res://Scripts/MissionMapView.cs" id="4"]
 
 [node name="ClinicCrossing" type="Control"]
 layout_mode = 3
@@ -151,7 +151,7 @@ size_flags_stretch_ratio = 1.6
 theme_override_constants/separation = 6
 
 [node name="MissionMap" type="Control" parent="Page/BoardScroll/Content/Board/Routes/MapPanel"]
-custom_minimum_size = Vector2(282, 286)
+custom_minimum_size = Vector2(282, 334)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

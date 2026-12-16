@@ -14,11 +14,12 @@ public partial class Briefing : Control
 	{
 		var content = GetNode<VBoxContainer>("Page/MenuScroll/Content");
 		var missionList = content.GetNode<HFlowContainer>("Missions");
-		var preview = content.GetNode<ClinicMapView>("Overview/Preview");
+		var preview = content.GetNode<MissionMapView>("Overview/Preview");
 		var brief = content.GetNode<VBoxContainer>("Overview/Brief/Body");
 		var title = brief.GetNode<Label>("Title");
 		var briefing = brief.GetNode<Label>("Objective");
 		var routeDetails = brief.GetNode<VBoxContainer>("RouteDetails");
+		preview.Hide();
 		var routeLines = new[]
 		{
 			routeDetails.GetNode<Label>("First/Row/Details"),
@@ -53,8 +54,23 @@ public partial class Briefing : Control
 			status.Hide();
 			title.Text = mission.Title;
 			briefing.Text = mission.Briefing;
-			preview.Visible = routeDetails.Visible = !mission.UsesCampaignRules;
-			if (routeDetails.Visible)
+			if (mission.UsesCampaignRules)
+			{
+				preview.SetMission(mission);
+				if (mission.Power is { } power)
+				{
+					routeLines[0].Text = $"Shared fuel · {CampaignCommandRunner.FormatFuel(power.Fuel.ToFuelQuarters("L"))}";
+					routeLines[1].Text = string.Join(" · ", power.Sites.Select(site => $"{site.Name} · {site.RequiredHours} h"));
+				}
+				else
+				{
+					var supply = mission.Supplies!;
+					routeLines[0].Text = $"Depot stock · {supply.Water} water · {supply.Blankets} blankets";
+					routeLines[1].Text = string.Join(" · ", supply.Shelters.Select(site =>
+						$"{site.Name} · {site.RequiredKits} {(site.RequiredKits == 1 ? "kit" : "kits")}"));
+				}
+			}
+			else
 			{
 				var board = MissionPackLoader.BuildBoard(pack, mission.Id);
 				preview.SetBoard(board);
@@ -65,6 +81,8 @@ public partial class Briefing : Control
 					routeLines[index].Text = $"{route.Name} · {TimberLengthText.Format(route.RepairCost)} · {route.Capacity} {cargo}/trip";
 				}
 			}
+			preview.Show();
+			routeDetails.Show();
 			start.Disabled = false;
 			try
 			{
