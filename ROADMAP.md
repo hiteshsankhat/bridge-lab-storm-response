@@ -294,6 +294,20 @@ Use the following starter values for the first playable board. The cart repair c
 
 ### 3.4 Review content and polish the game
 
+#### Desktop UI refresh
+
+- [x] Set the resizable desktop window to open at 1440 × 900.
+- [x] Give all three missions consistent briefings, maps, challenge panels, and debriefs.
+- [x] Update Local Packs with map previews and saved-attempt controls.
+- [x] Update Classroom with separate enrollment, downloaded assignments, and sync status.
+- [x] Give Mission history its own page with attempt status and skill results.
+- [x] Update the Mission Editor with a draft library, responsive map and inspector, and focused validation feedback.
+- [x] Verify narrow-window layouts and the editor's draft-to-export flow in Godot.
+
+Follow the [desktop UI checks](docs/portfolio-v1.md#check-the-desktop-ui) to repeat the verification.
+
+#### Content, accessibility, and performance
+
 - [ ] Review the challenge list against all five planned skills.
 - [ ] Bring the challenge bank to about 25 authored questions across the three missions.
 - [ ] Check each published answer and accepted equivalent by hand.

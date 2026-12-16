@@ -6,6 +6,15 @@ Repair bridges, restore power, and deliver supplies. Use fractions and ratios to
 
 **Project status** · Campaign, mission editor, and sample classroom. See the [Portfolio v1 runbook](docs/portfolio-v1.md) for Docker PostgreSQL, local testing, and release checks.
 
+## Run locally
+
+1. Install Godot 4.8 .NET and the .NET 10 SDK.
+2. In the Godot Project Manager, select **Import**, choose [game/project.godot](game/project.godot), and open the project.
+3. Choose **Run Project** (F5). The desktop game opens at **1440 × 900** and can be resized.
+4. Start **Clinic Crossing** from mission selection. Complete each campaign mission to unlock the next, or use **Local Packs** to open a mission exported from the editor.
+
+Campaign play, local packs, and the mission editor run offline. To enroll a learner and download assignments, follow the [classroom setup](docs/portfolio-v1.md#run-the-classroom).
+
 ## Players and learning goals
 
 Bridge Lab is designed for middle-school learners and the teachers who guide them. A mission ends when the player meets its response objectives, such as delivering two supply crates to a clinic. Learners can retry an answer, use a visual hint, and replay missions in their own time.
@@ -56,14 +65,17 @@ In *Clinic Crossing*, the short span needs `1½ m` of timber. The depot has two 
 
 | Screen | What the player or teacher can do |
 | --- | --- |
-| Mission select and briefing | Start, resume, or replay a mission. Complete required objectives to unlock the next campaign mission. Open assigned missions directly from the class view. |
-| Mission board | Navigate the map, inspect a route or site, open a job, check stock, and commit or cancel a plan. |
+| Mission selection and briefing | Preview the map and objectives, then use **Start mission** or **Resume mission**. Campaign progress unlocks the next mission. |
+| Mission board | Inspect crossings and crate totals in Clinic Crossing, fuel and runtime in Keep the Lights On, and kit stock, route capacity, and the barge bonus in Island Supply Run. |
 | Challenge panel | Read the prompt, submit an answer, request a hint, use the visual model, and return to the job or map. |
-| Debrief | Review repairs, deliveries, optional objectives, and skill results. Replay or continue to the next mission. |
-| Mission editor | Paint tiles, position sites, connect routes, add jobs and objectives, configure answer feedback, validate, and launch a playtest. |
+| Debrief | Review the completed map, objective results, and skill outcomes. Choose **Replay mission** or **Mission selection**. |
+| Local Packs | Select an exported pack version, view its map and briefing, then choose **Play exported mission** or **Resume saved attempt**. |
+| Classroom | Join with a code and alias, refresh downloaded assignments, start or resume them offline, and see whether results are waiting to sync. |
+| Mission history | Review dated campaign attempts, including completed, unfinished, and dead-end runs, with independent and supported results where available. |
+| Mission Editor | Open a published mission as a draft, start from a template, or reopen a saved draft. Edit the map and inspector fields, then use **Save Draft**, **Validate**, **Test Play**, or **Export Pack**. |
 | Teacher dashboard | Open a class, assign a published mission, and review completion, support use, practice needs, and common misconceptions by skill. |
 
-Keyboard and pointer input cover the full learner flow. The board supports directional navigation, Enter to confirm, and Esc to go back. Routes and objectives use icons, labels, and shapes alongside colour. Hints have a written explanation, and all quiz submissions can be made through accessible buttons or fields. Missions are untimed.
+Use Tab to move between controls and Enter to activate the focused button. In the editor, use arrow keys to move the map cursor and Enter to apply the selected tool. On narrow windows, mission and editor panels stack, and scrollable pages follow keyboard focus. Routes and objectives use icons, labels, and shapes alongside colour. Hints have written explanations, and missions are untimed.
 
 ## Assessment and adaptation
 
@@ -77,7 +89,7 @@ Keyboard and pointer input cover the full learner flow. The board supports direc
 
 | Area | Planned choice |
 | --- | --- |
-| Desktop client | Godot 4 .NET and C#. Use `TileMapLayer` for the 2D board, `Control` scenes for menus and the editor, and `InputMap` for keyboard and pointer actions. Target macOS and Windows. |
+| Desktop client | Godot 4.8 .NET and C#. Custom map controls draw mission and editor grids, and themed `Control` scenes provide the menus, boards, and forms. Target macOS and Windows. |
 | Gameplay core | A plain .NET library for grid and route queries, command validation, objective evaluation, rational arithmetic, challenge selection, and deterministic replay. |
 | Content and local saves | Versioned JSON mission packs with `System.Text.Json`. SQLite stores snapshots, attempt history, command logs, and a sync outbox in the desktop client. |
 | Classroom service | ASP.NET Core and Docker PostgreSQL with Npgsql and versioned SQL migrations. A JSON API handles enrollment, assigned missions, and learning-event sync. |
@@ -196,14 +208,18 @@ The teacher interface queries the same service for reporting. The service checks
 | Classroom sync | Exercise offline completion, reconnection, repeated and out-of-order batches, class ownership, and reconciliation between submitted events and dashboard counts. |
 | UX and delivery | Target 60 FPS on the development Mac for campaign-sized maps. Test the complete learner flow with keyboard and pointer, check non-colour indicators, and smoke-test both desktop exports. |
 
-## Planned folder layout
+## Project layout
 
 ```text
 bridge-lab-storm-response/
   README.md
-  game/             Godot project, learner UI, editor, and assets
-  core/             Simulation, assessment, replay, and shared content types
-  content/          Authored missions, skills, challenges, and published packs
+  game/
+    Scene/         Godot screens for play, briefing, and editing
+    UI/            Shared theme and page layouts
+    Scripts/       Game UI, simulation, persistence, and content tooling
+    Content/       Authored missions and versioned packs
+    Assets/        Game artwork and sounds
+  shared/           Classroom contracts shared by the game and server
   tests/            Core, content, replay, and classroom integration tests
   tools/            Headless validators and replay runner
   server/           Classroom API, teacher dashboard, and database migrations
@@ -225,9 +241,9 @@ bridge-lab-storm-response/
 
 ## Validate a mission pack
 
-The briefing loads the pack version selected by `game/Content/catalog.json`. Saves keep their original pack version, so publish edits as a new numbered JSON file and keep older versions available. The schema 1 pack uses Clinic Crossing's depot, clinic, and two crossings.
+The briefing loads the pack version selected by `game/Content/catalog.json`. Saves keep their original pack version, so publish edits as a new numbered JSON file and keep older versions available. From the repository root, run `tools/validate-content.sh` to check the bundled versions, replay the scenario fixtures, and exercise the expected unreachable-route failure.
 
-From the repository root, run the headless validator against both route fixtures.
+To check the archived schema 1 Clinic Crossing pack on its own, run the headless validator against both route fixtures.
 
 ```sh
 dotnet run --project tools/MissionPackValidator -- game \

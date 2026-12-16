@@ -1,5 +1,9 @@
 # Portfolio v1 development and demo
 
+## Run the game
+
+Open the [Godot project](../game/project.godot) in Godot 4.8 .NET with the .NET 10 SDK installed. Choose **Run Project** (F5). The default desktop window is **1440 × 900**. Use a separate game window when checking resize behaviour.
+
 ## Run the classroom
 
 Start the PostgreSQL container from the repository root. Compose binds PostgreSQL to localhost on port 55432 and keeps its data in a named volume.
@@ -15,9 +19,31 @@ The service applies its versioned migrations on startup. It reads the developmen
 
 1. Open [Teacher sign-in](http://127.0.0.1:5080/Login). Sign in as `demo-teacher` with the password you provided.
 2. Assign **Clinic Crossing** and choose the published version.
-3. Run the Godot project. Select **Classroom**, enter `BRIDGE-LAB` and a learner alias, then select **Join class**. **Refresh assignments** updates the offline cache.
-4. Stop the web service. Close and reopen the game, open **Classroom**, and complete the downloaded assignment.
-5. Start the same web service again. The client retries the saved batch automatically. Refresh the teacher report and compare its completion and skill counts with the debrief.
+3. Run the Godot project and select **Classroom**. Leave the service address at `http://127.0.0.1:5080`, enter `BRIDGE-LAB` and a learner alias, then choose **Join class**. Use **Refresh assignments** to download changes from the teacher.
+4. Once the assignment appears under **Downloaded assignments**, stop the web service. Close and reopen the game, open **Classroom**, and select **Start**. To test resume, return to **Classroom** while the assignment is in progress, then choose **Resume**.
+5. Complete the assignment offline. Return to **Classroom** and check **Results sync** for the pending-results message. Start the same web service again. The client retries automatically. Check that the pending message clears and compare the teacher report's completion and skill totals with the debrief.
+
+## Check the desktop UI
+
+| Screen | What to verify |
+| --- | --- |
+| Mission selection | The selected mission displays its map and briefing. Completing the required objectives unlocks the next mission. **Resume mission** restores an interrupted attempt. |
+| Clinic Crossing | Repair the footbridge and deliver one crate per trip. Replay using the cart crossing and deliver both crates in one trip. Check the crossing marker, stock totals, and debrief on each route. |
+| Keep the Lights On | Allocate two hours to each site. Check the shared fuel, the clinic and shelter markers, and the final **Power restored** debrief. Restart after a plan leaves too little fuel to meet both objectives. |
+| Island Supply Run | Assemble two kits for Shelter A and one for Shelter B. Use the barge to deliver Shelter A's two kits in one trip. Check route capacity, shelter progress, and the bonus in the debrief. |
+| Local Packs | Open a published export. Change the selected mission or pack version and check that its preview and briefing update. Start a mission, return to **Local Packs**, and use **Resume saved attempt**. |
+| Mission history | Open **Mission history** from mission selection. Check dates, status badges, and skill results for the campaign attempts created above. Use **Mission selection** to return. |
+
+Test at the default size and at about **475 px wide**. Tab between controls, activate buttons with Enter, and check that focusing a control scrolls it into view. The campaign screens were also checked at **530 px wide**. The menu checks covered **475 × 610**, and the editor checks covered **475 × 680**.
+
+### Check the editor and a local export
+
+1. Open **Mission Editor** from mission selection. Choose a published mission, then choose **Open as Draft** to revise it or **New from Template** to make a separate pack.
+2. Change the title in the **Mission** inspector section. Paint terrain or edit a route and check the map. Focus the grid, move with the arrow keys, and press Enter to apply the selected tool. Resize to a narrow window and check that the map and inspector stack. On a large grid, move the cursor beyond the visible cells to check scrolling.
+3. Choose **Save Draft**, then **Validate**. To check error navigation on Clinic Crossing, select **Place or Move Site**, choose the depot, and move it one cell up onto land. Validate again and check that the error appears in **Routes**. Move the depot back before continuing.
+4. Choose **Test Play**. Confirm that the draft title appears on the playtest, then use **Return to Editor** to check that the same saved draft and inspector section reopen.
+5. Choose **Export Pack**. Note the version in the export message. Choose **Mission selection → Local Packs**, select that version, and choose **Play exported mission**.
+6. To reopen the draft later, select **Mission Editor**, choose it under **Saved drafts**, and select **Reopen Draft**. While editing, **Draft library** brings the published missions and saved drafts back into view.
 
 ## Reproduce verification
 
@@ -34,7 +60,7 @@ The integration test runs against Docker PostgreSQL in a disposable schema. It d
 
 ## Capture and release
 
-The [35-second demo](demo/portfolio-v1.mp4) shows both Clinic routes and the editor’s draft-to-export flow. The [validation and replay log](demo/validator-and-replay.txt) includes the two recorded Clinic attempts.
+The [original 35-second demo](demo/portfolio-v1.mp4) shows both Clinic routes and the editor's draft-to-export flow before the desktop UI refresh. The [validation and replay log](demo/validator-and-replay.txt) includes the two recorded Clinic attempts.
 
 A real-time Godot 4.8 run on the development Mac (Apple M4, Compatibility renderer, 1152 × 720 window) averaged **114.5 FPS** across 2,654 Clinic board frames with a 120 FPS cap. The 95th-percentile frame time was **8.9 ms**. Both desktop exports built locally and the macOS release app passed its startup check.
 
